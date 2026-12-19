@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Point Stabilizer</title>
+<link rel="icon" href="/static/favicon.ico">
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c232c; --line:#2a323d;
+    --fg:#e6edf3; --muted:#8b949e; --accent:#3b82f6; --ok:#2ea043; --warn:#d29922; --bad:#da3633;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.3px}
+  header .ver{color:var(--muted);font-size:12px}
+  header .hw{margin-left:auto;color:var(--muted);font-size:12px;display:flex;gap:14px;align-items:center}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block;margin-right:5px}
+  .dot.on{background:var(--ok)} .dot.off{background:var(--bad)}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:18px;padding:18px 22px 40px;max-width:1560px;margin:0 auto}
+  @media(max-width:1080px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .card h2{font-size:13px;margin:0 0 12px;color:var(--muted);font-weight:600;letter-spacing:.6px;text-transform:uppercase}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  input[type=text],input[type=number],select{width:100%;padding:8px 10px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:7px;color:var(--fg);font-size:13px;outline:none}
+  input[type=text]:focus,select:focus{border-color:var(--accent)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{padding:9px 16px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);
+    color:var(--fg);font-size:13px;cursor:pointer;transition:.15s}
+  button:hover:not(:disabled){border-color:var(--accent);background:#1e2733}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.primary:hover:not(:disabled){background:#2f6fd0}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stage{position:relative;background:#000;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;min-height:340px}
+  .stage img{max-width:100%;display:block;cursor:crosshair}
+  .stage .hint{color:var(--muted);font-size:13px;padding:60px 20px;text-align:center}
+  .mark{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+    border:2px solid #ffd166;box-shadow:0 0 0 2px rgba(0,0,0,.55);pointer-events:none}
+  .mark:before,.mark:after{content:"";position:absolute;background:#ffd166}
+  .mark:before{left:11px;top:-6px;width:2px;height:38px}
+  .mark:after{top:11px;left:-6px;height:2px;width:38px}
+  .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}
+  .meta div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .meta b{display:block;font-size:15px;font-weight:600}
+  .meta span{font-size:11px;color:var(--muted)}
+  .bar{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+  .bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#22d3ee);transition:width .3s}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .kv:last-child{border-bottom:0}
+  .kv span{color:var(--muted)}
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .b-ok{background:rgba(46,160,67,.16);color:#3fb950;border:1px solid rgba(46,160,67,.4)}
+  .b-warn{background:rgba(210,153,34,.16);color:#d29922;border:1px solid rgba(210,153,34,.4)}
+  .b-bad{background:rgba(218,54,51,.16);color:#f85149;border:1px solid rgba(218,54,51,.4)}
+  .b-idle{background:rgba(139,148,158,.14);color:var(--muted);border:1px solid var(--line)}
+  .notes{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:12px}
+  .notes li{margin:3px 0}
+  .cmp{position:relative;overflow:hidden;border-radius:10px;border:1px solid var(--line);background:#000}
+  .cmp img{width:100%;display:block}
+  .cmp .top{position:absolute;inset:0;overflow:hidden;width:50%}
+  .cmp .top img{width:auto;height:100%;max-width:none}
+  .cmp .split{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#ffd166;cursor:ew-resize}
+  .cmp .split:after{content:"";position:absolute;top:50%;left:-7px;width:16px;height:16px;margin-top:-8px;
+    border-radius:50%;background:#ffd166}
+  .scroll{max-height:260px;overflow:auto}
+  .log{font:12px/1.7 Consolas,monospace;color:var(--muted);max-height:132px;overflow:auto;
+    background:#0b0f14;border:1px solid var(--line);border-radius:8px;padding:8px 10px;white-space:pre-wrap}
+  .sep{height:1px;background:var(--line);margin:16px 0}
+  .tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI Point Stabilizer</h1>
+  <span class="ver" id="ver">V1.1</span>
+  <div class="hw">
+    <span><i class="dot" id="hwDot"></i><span id="hwText">检测中</span></span>
+    <span class="tag" id="gpuTag">GPU —</span>
+  </div>
+</header>
+
+<main>
+  <!-- 左：画面工作区 -->
+  <section class="card">
+    <h2>1 · 选点</h2>
+    <div class="row">
+      <input type="text" id="videoPath" placeholder="粘贴本地视频绝对路径，例如 D:\Videos\clip.mp4" style="flex:1;min-width:260px">
+      <button id="btnImport" class="primary">导入视频</button>
+    </div>
+    <div class="stage" id="stage">
+      <div class="hint" id="stageHint">导入视频后，在画面上点一下你想锁定的目标</div>
+      <img id="frameImg" alt="" hidden>
+      <div class="mark" id="mark" hidden></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <span class="tag">帧</span>
+      <input type="range" id="frameRange" min="0" max="0" value="0" disabled style="flex:1">
+      <span class="tag" id="frameLabel">0 / 0</span>
+      <button id="btnFrame" disabled>取此帧</button>
+    </div>
+    <div class="meta" id="videoMeta"></div>
+
+    <div class="sep"></div>
+    <h2>2 · 对比预览</h2>
+    <div class="cmp" id="cmp" hidden>
+      <img id="cmpBase" alt="">
+      <div class="top" id="cmpTop"><img id="cmpTopImg" alt=""></div>
+      <div class="split" id="cmpSplit"></div>
+    </div>
+    <div class="hint" id="cmpHint" style="color:var(--muted);font-size:13px;padding:22px 0">完成跟踪后可拖动滑杆对比「原片 / 稳定后」</div>
+    <div class="row" style="margin-top:10px">
+      <span class="tag">对比帧</span>
+      <input type="range" id="cmpRange" min="0" max="0" value="0" disabled style="flex:1">
+      <span class="tag" id="cmpLabel">0</span>
+      <button id="btnCmp" disabled>刷新对比</button>
+    </div>
+  </section>
+
+  <!-- 右：参数与结果 -->
+  <aside>
+    <section class="card">
+      <h2>3 · 跟踪参数</h2>
+      <div class="grid2">
+        <div>
+          <label>档位</label>
+          <select id="profile">
+            <option value="fast">快（轻，1.15×上限）</option>
+            <option value="balanced" selected>均衡（推荐）</option>
+            <option value="strong">强（1.6×上限）</option>
+          </select>
+        </div>
+        <div>
+          <label>边缘策略</label>
+          <select id="border">
+            <option value="black" selected>自动放大 + 模糊补边</option>
+            <option value="mirror">自动放大 + 镜像补边</option>
+            <option value="crop">只裁剪不缩放</option>
+          </select>
+        </div>
+      </div>
+      <label style="display:flex;gap:9px;align-items:flex-start;margin-top:14px;color:var(--fg)">
+        <input type="checkbox" id="targetLock" style="margin-top:3px">
+        <span>锁定目标居中
+          <em style="display:block;color:var(--muted);font-style:normal;font-size:11.5px">
+            默认关闭：只消除抖动、保留原构图。目标在画面里大幅移动时开启会大幅裁切，边缘需要填充。
+          </em>
+        </span>
+      </label>
+      <div class="row" style="margin-top:16px">
+        <button id="btnTrack" class="primary" disabled style="flex:1">开始跟踪</button>
+        <button id="btnCancel" disabled>取消</button>
+      </div>
+      <div style="margin-top:12px">
+        <div class="row" style="justify-content:space-between;font-size:12px;color:var(--muted)">
+          <span id="jobStage">待开始</span><span id="jobPct">0%</span>
+        </div>
+        <div class="bar" style="margin-top:6px"><i id="jobBar"></i></div>
+      </div>
+      <div class="log" id="log" style="margin-top:12px">就绪</div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h2>稳定评估</h2>
+      <div id="metrics"><div class="kv"><span>状态</span><b class="badge b-idle">未开始</b></div></div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h2>4 · 导出</h2>
+      <div class="row">
+        <button id="btnExport" class="primary" disabled style="flex:1">导出成片</button>
+        <button id="btnDownload" disabled>下载</button>
+      </div>
+      <div id="exportInfo" style="margin-top:12px"></div>
+    </section>
+  </aside>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = {
+  video: null,        // VideoInfo
+  point: null,        // {rx, ry} 相对画面比例
+  jobId: null,
+  pollTimer: null,
+  plan: null,
+  exportId: null,
+};
+
+function log(msg) {
+  const el = $('log');
+  const t = new Date().toLocaleTimeString('zh-CN', {hour12: false});
+  el.textContent = `[${t}] ${msg}\n` + el.textContent;
+  el.textContent = el.textContent.split('\n').slice(0, 12).join('\n');
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    headers: {'Content-Type': 'application/json'},
+    ...opts,
+  });
+  const text = await res.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {raw: text}; }
+  if (!res.ok) {
+    const detail = data.detail || data.error || text || `HTTP ${res.status}`;
+    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+  }
+  return data;
+}
+
+/* ---------------- 健康检查 ---------------- */
+async function boot() {
+  try {
+    const h = await api('/api/health');
+    $('hwDot').className = 'dot on';
+    $('hwText').textContent = h.hl === 'ok' ? '服务正常' : '服务降级';
+    if (h.version) $('ver').textContent = 'V' + h.version;
+    (h.warnings || []).forEach(w => log(w));
+  } catch (e) {
+    $('hwDot').className = 'dot off';
+    $('hwText').textContent = '后端不可用';
+    log('健康检查失败：' + e.message);
+    return;
+  }
+  try {
+    const hw = await api('/api/hardware');
+    const gpu = hw.gpu || {};
+    const enc = (hw.codec && hw.codec.codec) || '—';
+    $('gpuTag').textContent = gpu.cuda_available
+      ? `${gpu.name || 'GPU'} · ${enc}`
+      : `CPU 模式 · ${enc}`;
+    if (!gpu.cuda_available) log('当前无可用 GPU，跟踪与渲染走 CPU');
+  } catch (e) {
+    $('gpuTag').textContent = '硬件信息不可用';
+  }
+}
+
+/* ---------------- 导入 ---------------- */
+$('btnImport').onclick = async () => {
+  const path = $('videoPath').value.trim().replace(/^"|"$/g, '');
+  if (!path) { log('请先填写视频路径'); return; }
+  $('btnImport').disabled = true;
+  try {
+    log('导入中…');
+    const info = await api('/api/video/import', {method: 'POST', body: JSON.stringify({path})});
+    state.video = info;
+    log(`导入成功：${info.name} ${info.width}×${info.height} ${info.fps}fps ${info.frame_count}帧`);
+    renderMeta(info);
+    setFrameSlider(info.frame_count - 1, 0);
+    await loadFrame(0, info.preview_jpeg_b64, info.preview_size);
+    $('btnTrack').disabled = false;
+    $('frameRange').disabled = false;
+    $('btnFrame').disabled = false;
+    $('cmpHint').hidden = false;
+  } catch (e) {
+    log('导入失败：' + e.message);
+  } finally {
+    $('btnImport').disabled = false;
+  }
+};
+
+function renderMeta(info) {
+  const dur = (info.duration_s || 0).toFixed(1);
+  const scale = info.proxy_scale && info.proxy_scale !== 1 ? `代理 ${(info.proxy_scale * 100).toFixed(0)}%` : '原片直读';
+  $('videoMeta').innerHTML = [
+    ['分辨率', `${info.width}×${info.height}`],
+    ['时长', `${dur}s`],
+    ['帧率', `${info.fps}fps`],
+    ['帧数', `${info.frame_count}`],
+    ['音轨', info.has_audio ? (info.audio_codec || '有') : '无'],
+    ['跟踪源', scale],
+  ].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
+}
+
+function setFrameSlider(max, value) {
+  $('frameRange').max = Math.max(0, max);
+  $('frameRange').value = value;
+  $('frameLabel').textContent = `${value} / ${max}`;
+}
+
+async function loadFrame(frame, b64, size) {
+  let data = b64 ? {jpeg_b64: b64, width: size && size.w, height: size && size.h} : null;
+  if (!data) {
+    data = await api(`/api/video/frame?video_id=${encodeURIComponent(state.video.video_id)}&frame=${frame}&max_width=1100`);
+  }
+  const img = $('frameImg');
+  img.src = 'data:image/jpeg;base64,' + data.jpeg_b64;
+  img.hidden = false;
+  $('stageHint').hidden = true;
+  drawMark();
+  return data;
+}
+
+$('frameRange').oninput = () => {
+  const v = parseInt($('frameRange').value, 10);
+  $('frameLabel').textContent = `${v} / ${$('frameRange').max}`;
+};
+$('btnFrame').onclick = async () => {
+  const v = parseInt($('frameRange').value, 10);
+  try { await loadFrame(v); log(`取帧 ${v}`); } catch (e) { log('取帧失败：' + e.message); }
+};
+
+/* ---------------- 选点 ---------------- */
+$('frameImg').onclick = (ev) => {
+  const rect = ev.target.getBoundingClientRect();
+  const rx = (ev.clientX - rect.left) / rect.width;
+  const ry = (ev.clientY - rect.top) / rect.height;
+  if (rx < 0 || rx > 1 || ry < 0 || ry > 1) return;
+  state.point = {rx, ry};
+  drawMark();
+  log(`已选点（相对坐标 ${rx.toFixed(4)}, ${ry.toFixed(4)}）`);
+};
+
+function drawMark() {
+  const img = $('frameImg');
+  const mark = $('mark');
+  if (!state.point || img.hidden) { mark.hidden = true; return; }
+  const rect = img.getBoundingClientRect();
+  mark.hidden = false;
+  mark.style.left = (rect.left - img.offsetParent.getBoundingClientRect().left + state.point.rx * rect.width) + 'px';
+  mark.style.top = (rect.top - img.offsetParent.getBoundingClientRect().top + state.point.ry * rect.height) + 'px';
+}
+window.addEventListener('resize', drawMark);
+
+/* ---------------- 跟踪 ---------------- */
+$('btnTrack').onclick = async () => {
+  if (!state.video) return;
+  if (!state.point) { log('请先在画面上点选目标位置'); return; }
+  // 后端期望代理坐标系，用图片尺寸乘比例即可
+  const pw = state.video.width * (state.video.proxy_scale || 1);
+  const ph = state.video.height * (state.video.proxy_scale || 1);
+  const body = {
+    video_id: state.video.video_id,
+    point: {x: state.point.rx * pw, y: state.point.ry * ph},
+    frame: parseInt($('frameRange').value, 10) || 0,
+    profile: $('profile').value,
+    service_mode: 'LOCAL_ONLY',
+    border: $('border').value,
+    target_lock: $('targetLock').checked,
+    aux_points: 0,
+  };
+  resetResults();
+  $('btnTrack').disabled = true;
+  try {
+    log(`开始跟踪：档位 ${body.profile}，锁定居中 ${body.target_lock ? '开' : '关'}`);
+    const res = await api('/api/tracking/start', {method: 'POST', body: JSON.stringify(body)});
+    state.jobId = res.job_id;
+    $('btnCancel').disabled = false;
+    (res.warnings || []).forEach(w => log('提示：' + w));
+    pollJob();
+  } catch (e) {
+    log('启动失败：' + e.message);
+    $('btnTrack').disabled = false;
+  }
+};
+
+function resetResults() {
+  state.plan = null;
+  state.exportId = null;
+  $('metrics').innerHTML = '<div class="kv"><span>状态</span><b class="badge b-idle">跟踪中</b></div>';
+  $('exportInfo').innerHTML = '';
+  $('btnExport').disabled = true;
+  $('btnDownload').disabled = true;
+  $('cmp').hidden = true;
+  $('btnCmp').disabled = true;
+  $('cmpRange').disabled = true;
+  setProgress('排队中', 0);
+}
+
+function setProgress(stage, pct) {
+  $('jobStage').textContent = stage;
+  $('jobPct').textContent = Math.round(pct * 100) + '%';
+  $('jobBar').style.width = Math.round(pct * 100) + '%';
+}
+
+function pollJob() {
+  clearInterval(state.pollTimer);
+  state.pollTimer = setInterval(async () => {
+    if (!state.jobId) return;
+    try {
+      const st = await api('/api/tracking/' + state.jobId);
+      const prog = st.progress || 0;
+      setProgress(stageName(st), prog);
+      if (st.status === 'done' || st.status === 'failed' || st.status === 'cancelled') {
+        clearInterval(state.pollTimer);
+        $('btnCancel').disabled = true;
+        $('btnTrack').disabled = false;
+        if (st.status === 'done') {
+          log('跟踪完成');
+          await loadSummary();
+        } else {
+          log(`任务${st.status === 'failed' ? '失败' : '已取消'}：${st.error || st.message || ''}`);
+        }
+      }
+    } catch (e) {
+      log('轮询失败：' + e.message);
+      clearInterval(state.pollTimer);
+      $('btnTrack').disabled = false;
+    }
+  }, 700);
+}
+
+function stageName(st) {
+  const map = {queued: '排队中', running: '处理中', done: '完成', failed: '失败', cancelled: '已取消'};
+  const base = map[st.status] || st.status;
+  return st.stage ? `${base} · ${st.stage}` : base;
+}
+
+$('btnCancel').onclick = async () => {
+  if (!state.jobId) return;
+  try { await api(`/api/tracking/${state.jobId}/cancel`, {method: 'POST'}); log('已请求取消'); }
+  catch (e) { log('取消失败：' + e.message); }
+};
+
+async function loadSummary() {
+  const s = await api(`/api/tracking/${state.jobId}/summary`);
+  state.plan = s.plan || null;
+  renderMetrics(s.metrics || {}, s.summary || '');
+  const total = (s.result && s.result.frames) || (state.video && state.video.frame_count) || 0;
+  if (state.plan) {
+    $('cmpRange').max = Math.max(0, total - 1);
+    $('cmpRange').value = Math.min(10, Math.max(0, total - 1));
+    $('cmpLabel').textContent = $('cmpRange').value;
+    $('cmpRange').disabled = false;
+    $('btnCmp').disabled = false;
+    $('btnExport').disabled = false;
+    await loadCompare(parseInt($('cmpRange').value, 10));
+  }
+}
+
+const GRADE_CLASS = {'优': 'b-ok', '良': 'b-ok', '一般': 'b-warn', '偏弱': 'b-bad', '无需稳定': 'b-ok'};
+
+function renderMetrics(m, summary) {
+  const cls = GRADE_CLASS[m.grade] || 'b-idle';
+  const rows = [
+    `<div class="kv"><span>结论</span><b class="badge ${cls}">${m.grade || '—'}</b></div>`,
+    m.verdict ? `<div style="color:var(--muted);font-size:12.5px;padding:8px 0 4px">${m.verdict}</div>` : '',
+    kv('有效画面', m.coverage_pct != null ? m.coverage_pct + '%' : '—'),
+    kv('裁切', m.crop_pct != null ? m.crop_pct + '%' : '—'),
+    kv('放大', m.zoom_pct != null ? '+' + m.zoom_pct + '%' : '—'),
+    kv('平移占比', m.translation_ratio_pct != null ? m.translation_ratio_pct + '%' : '—'),
+    kv('残差均值', m.residual_mean_px != null ? m.residual_mean_px.toFixed(3) + ' px' : '—'),
+    kv('输出尺寸', state.plan && state.plan.output_width ? `${state.plan.output_width}×${state.plan.output_height}` : '—'),
+  ].join('');
+  const notes = (m.notes && m.notes.length)
+    ? `<ul class="notes">${m.notes.map(n => `<li>${n}</li>`).join('')}</ul>` : '';
+  const clamp = m.clamped ? '<div style="margin-top:8px"><b class="badge b-warn">已触发放大上限</b></div>' : '';
+  $('metrics').innerHTML = rows + clamp + notes;
+  if (summary) log(summary);
+}
+
+function kv(k, v) { return `<div class="kv"><span>${k}</span><b style="font-weight:500">${v}</b></div>`; }
+
+/* ---------------- 对比预览 ---------------- */
+async function loadCompare(frame) {
+  if (!state.jobId) return;
+  try {
+    const p = await api('/api/export/preview', {
+      method: 'POST',
+      body: JSON.stringify({job_id: state.jobId, frame, side: 'both'}),
+    });
+    if (!p.stabilized_jpeg_b64) { log('预览无稳定帧'); return; }
+    $('cmpBase').src = 'data:image/jpeg;base64,' + p.stabilized_jpeg_b64;
+    $('cmpTopImg').src = 'data:image/jpeg;base64,' + p.source_jpeg_b64;
+    $('cmp').hidden = false;
+    $('cmpHint').hidden = true;
+    setTimeout(syncTopWidth, 50);
+    $('cmpLabel').textContent = frame;
+  } catch (e) {
+    log('预览失败：' + e.message);
+  }
+}
+
+function syncTopWidth() {
+  const base = $('cmpBase');
+  const topImg = $('cmpTopImg');
+  if (!base.clientWidth || !base.naturalWidth) return;
+  // 两张图分辨率可能不同（原片 vs 输出），按同一像素密度缩放到显示宽度对齐
+  const density = base.clientWidth / base.naturalWidth;
+  const w = topImg.naturalWidth * density;
+  const h = topImg.naturalHeight * density;
+  topImg.style.width = w + 'px';
+  topImg.style.height = h + 'px';
+  const pct = parseFloat($('cmpSplit').style.left) || 50;
+  $('cmpTop').style.width = pct + '%';
+}
+
+$('cmpRange').oninput = () => { $('cmpLabel').textContent = $('cmpRange').value; };
+$('btnCmp').onclick = () => loadCompare(parseInt($('cmpRange').value, 10));
+
+(function initSplit() {
+  const split = $('cmpSplit');
+  let dragging = false;
+  const move = (ev) => {
+    if (!dragging) return;
+    const rect = $('cmp').getBoundingClientRect();
+    const x = Math.min(Math.max(0, (ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left), rect.width);
+    const pct = x / rect.width * 100;
+    split.style.left = pct + '%';
+    $('cmpTop').style.width = pct + '%';
+  };
+  split.addEventListener('mousedown', () => dragging = true);
+  split.addEventListener('touchstart', () => dragging = true);
+  window.addEventListener('mousemove', move);
+  window.addEventListener('touchmove', move);
+  window.addEventListener('mouseup', () => dragging = false);
+  window.addEventListener('touchend', () => dragging = false);
+})();
+
+/* ---------------- 导出 ---------------- */
+$('btnExport').onclick = async () => {
+  if (!state.jobId) return;
+  $('btnExport').disabled = true;
+  try {
+    log('开始导出（原片分辨率 + 保留音轨）…');
+    const res = await api('/api/export', {
+      method: 'POST',
+      body: JSON.stringify({job_id: state.jobId, codec: 'auto', keep_audio: true, original_resolution: true}),
+    });
+    state.exportId = res.export_id;
+    pollExport();
+  } catch (e) {
+    log('导出失败：' + e.message);
+    $('btnExport').disabled = false;
+  }
+};
+
+function pollExport() {
+  const timer = setInterval(async () => {
+    try {
+      const st = await api('/api/export/' + state.exportId);
+      setProgress('导出 ' + (st.stage || ''), st.progress || 0);
+      if (st.status === 'done' || st.status === 'failed' || st.status === 'cancelled') {
+        clearInterval(timer);
+        if (st.status === 'done') {
+          const r = st.result || {};
+          log(`导出完成：${r.name} ${r.size_mb}MB ${r.width}×${r.height}`);
+          renderExport(r);
+          const rep = await api(`/api/export/${state.exportId}/report`);
+          if (rep.metrics) renderMetrics(rep.metrics, '');
+        } else {
+          log('导出失败：' + (st.error || ''));
+          $('btnExport').disabled = false;
+        }
+      }
+    } catch (e) {
+      clearInterval(timer);
+      log('导出轮询失败：' + e.message);
+      $('btnExport').disabled = false;
+    }
+  }, 800);
+}
+
+function renderExport(r) {
+  $('btnDownload').disabled = false;
+  $('btnExport').disabled = false;
+  $('exportInfo').innerHTML = [
+    kv('文件', r.name || '—'),
+    kv('大小', (r.size_mb || 0) + ' MB'),
+    kv('尺寸', `${r.width}×${r.height}`),
+    kv('时长', (r.duration_s || 0).toFixed(1) + 's'),
+    kv('音轨', r.audio && r.audio.muxed ? '已保留' : '无'),
+  ].join('') + `<div style="margin-top:10px;word-break:break-all;font-size:12px;color:var(--muted)">${r.path || ''}</div>`;
+}
+
+$('btnDownload').onclick = () => {
+  if (!state.exportId) return;
+  window.location.href = `/api/export/${state.exportId}/download`;
+};
+
+boot();
+</script>
+</body>
+</html>

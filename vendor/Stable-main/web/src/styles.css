@@ -1,0 +1,2146 @@
+﻿:root {
+  color-scheme: dark;
+  --bg: #16181d;
+  --panel: #1e2127;
+  --panel-alt: #262a32;
+  --border: #33383f;
+  --text: #e6e8eb;
+  --text-dim: #9aa1ab;
+  --accent: #5b9bd5;
+  --accent-active: #4886c4;
+  --danger: #d64545;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+button,
+select,
+input {
+  font-family: inherit;
+  font-size: 0.85rem;
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button--active {
+  background: var(--accent-active);
+  border-color: var(--accent-active);
+  color: #fff;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  color: var(--accent);
+  padding: 2px 4px;
+}
+
+.error-text {
+  color: var(--danger);
+  font-size: 0.8rem;
+}
+
+/* ---- project picker ---- */
+
+.picker {
+  max-width: 640px;
+  margin: 48px auto;
+  padding: 0 20px;
+}
+
+.picker h1 {
+  margin-bottom: 0;
+}
+
+.picker__subtitle {
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+.picker__panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.picker__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.picker__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: var(--panel-alt);
+}
+
+.picker__item:hover {
+  outline: 1px solid var(--accent);
+}
+
+.picker__item-name {
+  font-weight: 600;
+}
+
+.picker__item-file {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  flex: 1;
+}
+
+.picker__delete {
+  color: var(--danger);
+  border: none;
+  background: none;
+}
+
+/* ---- workspace layout ---- */
+
+.workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.workspace__header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.workspace__header h1 {
+  font-size: 1rem;
+  margin: 0;
+  flex: 1;
+}
+
+.workspace__stabilized-toggle {
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.workspace__export {
+  background: var(--accent-active);
+  border-color: var(--accent-active);
+  color: #fff;
+}
+
+.workspace__body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.workspace__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  min-width: 0;
+  gap: 10px;
+}
+
+.workspace__sidebar {
+  width: 380px;
+  border-left: 1px solid var(--border);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.workspace__tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+
+.workspace__tabs button {
+  flex: 1;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 10px;
+}
+
+.workspace__tabs .button--active {
+  background: var(--panel-alt);
+  border-bottom: 2px solid var(--accent);
+}
+
+/* ---- viewer ---- */
+
+.viewer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  flex: 1;
+}
+
+/* The picture, and — while the export tab is up — the output beside it (todo 1,
+   fifth round). One row, equal halves, so composing the shot and seeing what
+   gets written are the same screen rather than two modes of it. */
+.viewer__canvases {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+}
+
+.viewer__canvases > .viewer__canvas-wrap {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The file, plus the one thing composed on it. It draws no track overlay and
+   does not share the left canvas's zoom or pan — the two are in different
+   coordinate spaces the moment the render crops — but the stabilisation
+   crosshairs are draggable here too (todo 4, sixth round), because "put this
+   feature *there* in the delivered frame" is what composing a shot means, and
+   the left canvas can only say it inside a rectangle drawn on the source.
+   The --grab / --dragging modifiers above supply the cursor over one. */
+.viewer__canvas-wrap--output canvas {
+  cursor: default;
+}
+
+.viewer__canvas-label {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(0, 0, 0, 0.65);
+  color: var(--text-dim);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.viewer__canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+/* The cursor answers "what does a click here do?" (todo 4, fourth round). It
+   used to come from the mode alone, so it was a grab hand over bare picture
+   where a click would move a point rather than grab one. */
+
+.viewer__canvas-wrap--placing canvas {
+  cursor: crosshair;
+}
+
+.viewer__canvas-wrap--grab canvas {
+  cursor: grab;
+}
+
+.viewer__canvas-wrap--resize-nwse canvas {
+  cursor: nwse-resize;
+}
+
+.viewer__canvas-wrap--resize-nesw canvas {
+  cursor: nesw-resize;
+}
+
+.viewer__canvas-wrap--select canvas {
+  cursor: pointer;
+}
+
+.viewer__canvas-wrap--delete canvas {
+  cursor: pointer;
+}
+
+.viewer__canvas-wrap--inert canvas {
+  cursor: not-allowed;
+}
+
+.viewer__canvas-wrap--dragging canvas {
+  cursor: grabbing;
+}
+
+/* -- the tool palette (todo 4) --------------------------------------------- */
+
+.viewer__tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* What a drag on the frame means, beside the tools that do the dragging (todo
+   4, sixth round) — it used to be on the Edit tab, away from the picture. */
+.viewer__drag-mode {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.viewer__drag-mode input[type="number"] {
+  width: 3.2rem;
+}
+
+/* Groups the toolbar into what a click does / how close you are looking / what
+   a drag means / what is drawn on top (todo 9, ninth round). Presentation only,
+   hence aria-hidden on the element itself. */
+.viewer__sep {
+  align-self: stretch;
+  width: 1px;
+  min-height: 18px;
+  background: var(--border);
+  flex: 0 0 auto;
+}
+
+.viewer__tools button {
+  min-width: 30px;
+  padding: 4px 6px;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.viewer__canvas-wrap canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.viewer__placeholder {
+  color: var(--text-dim);
+}
+
+.viewer__error {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+.viewer__hint {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent-active);
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+.viewer__frame-label {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+/* ---- timeline ---- */
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.timeline__transport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timeline__frame-input {
+  width: 70px;
+}
+
+.timeline__fps {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+.timeline__strip {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.timeline__strip canvas {
+  width: 100%;
+  display: block;
+}
+
+/* ---- panels (shared) ---- */
+
+.panel {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel__header h3 {
+  margin: 0;
+  margin-right: auto;
+}
+
+/* A second header line for settings that govern the whole panel rather than
+   any one row in it — the run reach, and the panel switch. */
+.panel__subhead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.panel__subhead input[type="number"] {
+  width: 4rem;
+}
+
+.panel__empty {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+/* Switching between the two Tracks panels while the redesign is judged
+   (web/src/flags.ts). Quiet on purpose: it is scaffolding, not a feature, and
+   it goes away with the losing variant. */
+.panel-switch {
+  background: none;
+  border: 1px dashed var(--border);
+  color: var(--text-dim);
+  font-size: 0.7rem;
+  padding: 2px 6px;
+}
+
+.panel-switch:hover {
+  color: var(--text);
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.field-row label {
+  min-width: 110px;
+  color: var(--text-dim);
+}
+
+.field-row input[type="number"] {
+  width: 70px;
+}
+
+.channel-checks {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.channel-check {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+/* ---- tracks panel, timeline variant (design B, behind flags.ts) ----------
+   A track is drawn on the clip's own time axis, so the row is: what state it
+   is in, the strip, and — for the selected track only — one inspector acting on
+   whichever anchor (or the playhead) was last picked. Everything set once per
+   track hides behind the row's ⋯. Two lines at rest, which is what gets four
+   or five tracks onto one screen. */
+
+.track-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.track-row {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  border-radius: 5px;
+  padding: 6px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* The left edge carries the track's own colour when it is selected — the same
+   colour as its path and its anchors on the frame, so the link needs no label. */
+.track-row--selected {
+  background: #212630;
+  border-color: var(--border);
+}
+
+.track-row__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.track-row__swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.track-row__id {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+}
+
+.track-row__conf {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.track-row__more {
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  padding: 0 4px;
+  line-height: 1;
+}
+
+.track-strip {
+  display: block;
+  width: 100%;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.track-row__legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.66rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One inspector, for whatever the strip last had picked. The controls never
+   move; only their subject does — which is the whole design. */
+.track-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--border);
+}
+
+.track-inspector__row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.track-inspector__row button {
+  font-size: 0.72rem;
+  padding: 2px 7px;
+}
+
+.track-inspector__subject {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  margin-right: auto;
+}
+
+.track-inspector__delete {
+  color: var(--danger);
+}
+
+.track-inspector__flags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.72rem;
+}
+
+.track-inspector__flags li {
+  color: #ff3b30;
+  cursor: pointer;
+}
+
+/* The one thing worth saying about a track at a glance. Tone carries it as well
+   as the words, so a healthy list reads as "all quiet" without being read. */
+.track-pill {
+  font-size: 0.66rem;
+  letter-spacing: 0.03em;
+  border-radius: 3px;
+  padding: 1px 5px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+
+.track-pill--ok {
+  color: #5fbf88;
+  border-color: #2f5f45;
+  background: #17231c;
+}
+
+.track-pill--warn {
+  color: #e0b13a;
+  border-color: #5c4a18;
+  background: #241f13;
+}
+
+.track-pill--crit {
+  color: #ff7b72;
+  border-color: #5f2f2c;
+  background: #241717;
+}
+
+.track-pill--idle {
+  color: var(--text-dim);
+  border-color: var(--border);
+  background: var(--bg);
+}
+
+.track-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+
+.track-setup__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+}
+
+.track-setup__delete {
+  font-size: 0.7rem;
+  padding: 2px 6px;
+  color: var(--danger);
+}
+
+/* The uppercase micro-label the panel uses for the word a row is about. */
+.lbl {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-dim);
+}
+
+/* ---- points panel ---- */
+
+.points-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.points-list__item {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.points-list__item--selected {
+  border-color: var(--accent);
+}
+
+/* -- collapsible track cards (todo 5, fourth round) ------------------------ */
+
+.points-list__disclose {
+  border: none;
+  background: transparent;
+  padding: 0 2px;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.points-list__item--collapsed {
+  padding-bottom: 4px;
+}
+
+.points-list__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.points-list__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.points-list__id {
+  font-weight: 600;
+  min-width: 24px;
+}
+
+.points-list__row select {
+  flex: 1;
+  min-width: 0;
+}
+
+.points-list__enabled {
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.points-list__delete {
+  color: var(--danger);
+  border: none;
+  background: none;
+  padding: 0 4px;
+}
+
+.points-list__anchors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.anchor-chip {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1px 6px;
+  font-size: 0.72rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* The anchor on the frame being looked at, so "where am I" needs no counting. */
+.anchor-chip--here {
+  border-color: var(--accent);
+}
+
+/* Track forwards / backwards from *this* anchor — the gesture the whole anchor
+   model is for, so it lives on the anchor rather than in a panel elsewhere. */
+.anchor-chip__run {
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  padding: 0 1px;
+  font-size: 0.66rem;
+  line-height: 1;
+}
+
+.anchor-chip__run:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.anchor-chip__delete {
+  border: none;
+  background: none;
+  color: var(--danger);
+  padding: 0;
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.anchor-chip__delete:disabled,
+.anchor-chip__run:disabled {
+  opacity: 0.35;
+}
+
+.anchor-add {
+  font-size: 0.72rem;
+  padding: 1px 6px;
+}
+
+/* The word the row is about, since the row is now the only place it appears. */
+.points-list__label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+}
+
+.points-list__stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.points-list__warning {
+  color: #e0b13a;
+  cursor: pointer;
+}
+
+/* ---- job progress ---- */
+
+.job-progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.job-progress--error {
+  color: var(--danger);
+}
+
+.job-progress__bar {
+  width: 60px;
+  height: 6px;
+  background: var(--panel);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.job-progress__fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+/* ---- solve panel ---- */
+
+.solve-panel__run {
+  background: var(--accent-active);
+  border-color: var(--accent-active);
+  color: #fff;
+}
+
+.solve-panel__summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.mini-curve {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-curve__label {
+  width: 14px;
+  color: var(--text);
+}
+
+.mini-curve svg {
+  background: var(--panel-alt);
+  border-radius: 3px;
+  cursor: crosshair;
+}
+
+/* ---- smoothing panel ---- */
+
+.smoothing-channel {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.smoothing-channel__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.param-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.param-input input {
+  width: 60px;
+}
+
+.curve-chart {
+  background: var(--panel-alt);
+  border-radius: 4px;
+  cursor: crosshair;
+  width: 100%;
+}
+
+/* ---- export modal ---- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  width: 420px;
+  max-width: 90vw;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal__header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.modal__tabs {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.modal__hint {
+  color: var(--text-dim);
+  font-size: 0.75rem;
+}
+
+.export-links {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.export-links a {
+  color: var(--accent);
+}
+
+.loading-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  color: var(--text-dim);
+}
+
+/* ---- manual editing (Phase 5) ---- */
+
+.workspace__undo {
+  display: flex;
+  gap: 4px;
+}
+
+.workspace__undo button {
+  padding: 4px 9px;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+/* One track's edits, on its card (todo 4, sixth round). The Edit tab's own
+   chrome — its header, its undo pair, its per-section rules — went with the tab;
+   what is left is a disclosure inside a card that already has several, so it is
+   deliberately quieter than a panel of its own would be. */
+.track-edits {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.track-edits__toggle {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  text-align: left;
+}
+
+.track-edits__gaps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.edit-panel__revert {
+  font-size: 0.72rem;
+  margin-left: 6px;
+}
+
+.corrections-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.corrections-list__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  padding: 2px 0;
+}
+
+.corrections-list__item--off {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.corrections-list__label {
+  flex: 1;
+  text-align: left;
+  font-size: 0.76rem;
+}
+
+.smoothing-channel__params {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 2px 0 4px;
+}
+
+.solve-panel__clean {
+  color: #6cbf7a;
+  font-size: 0.75rem;
+}
+
+/* ---- curve editor ---- */
+
+.curve-editor {
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 6px;
+  padding: 6px 8px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.curve-editor__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+}
+
+.curve-editor__title {
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.curve-editor__spacer {
+  flex: 1;
+}
+
+.curve-editor__toolbar button {
+  font-size: 0.72rem;
+  padding: 3px 8px;
+}
+
+.curve-editor__plot {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+  cursor: crosshair;
+  user-select: none;
+}
+
+.curve-editor__plot canvas {
+  display: block;
+}
+
+.curve-editor__legend {
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.curve-editor__key {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  border-top-width: 2px;
+  border-top-style: solid;
+}
+
+.curve-editor__key--raw {
+  border-top-style: dashed;
+  border-top-color: #6d747c;
+}
+
+.curve-editor__key--ghost {
+  border-top-color: rgba(255, 255, 255, 0.35);
+}
+
+.curve-editor__key--now {
+  border-top-color: var(--accent);
+}
+
+/* Frames the solve filled in rather than measured: a swatch, not a line. */
+.curve-editor__key--unmeasured {
+  height: 10px;
+  border-top-width: 0;
+  background: rgba(214, 69, 69, 0.35);
+  vertical-align: middle;
+}
+
+.smoothing-panel__unmeasured {
+  border-left: 3px solid rgba(214, 69, 69, 0.75);
+  padding-left: 8px;
+}
+
+/* ---- model checkpoint manager ---- */
+
+.model-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.model-list__item {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.model-list__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.model-list__key {
+  font-weight: 600;
+  font-family: monospace;
+}
+
+.model-list__license {
+  color: var(--text-dim);
+  font-size: 0.75rem;
+}
+
+.model-list__badge {
+  font-size: 0.7rem;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.model-list__badge--warn {
+  color: #e0b13a;
+  border-color: #e0b13a;
+}
+
+.model-list__badge--ok {
+  color: #4caf50;
+  border-color: #4caf50;
+}
+
+.model-list__meta,
+.model-list__notes {
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  margin: 0;
+}
+
+.model-list__opts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+.model-list__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.model-list__delete {
+  color: var(--danger);
+}
+
+.model-list__token input {
+  flex: 1;
+}
+
+/* -- tracked patches panel (todo 14) ------------------------------------- */
+
+.patch-panel {
+  margin: 8px 0 4px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.patch-panel__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+}
+
+.patch-panel__controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+}
+
+.patch-panel__size {
+  min-width: 84px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One row per setting the point's tracker accepts: label, slider, value.
+   The grid keeps the three columns aligned however many rows there are. */
+.patch-panel__settings {
+  display: grid;
+  gap: 4px 8px;
+  font-size: 0.8rem;
+}
+
+.patch-setting {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr 5.5rem;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-dim);
+}
+
+.patch-setting input[type="range"] {
+  width: 100%;
+  min-width: 60px;
+}
+
+.patch-setting__value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.patch-panel__note {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.patch-panel__pending {
+  color: var(--text-dim);
+}
+
+.patch-panel__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.patch-thumb {
+  margin: 0;
+  text-align: center;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  line-height: 0;
+}
+
+.patch-thumb--current {
+  border-color: var(--accent, #4da3ff);
+}
+
+/* The all-points strip cuts its thumbnails out of the frame already decoded on
+   the canvas rather than fetching one per point per frame, so those are
+   canvases; the per-point anchor grid still fetches images at fixed frames. */
+.patch-thumb img,
+.patch-thumb canvas {
+  display: block;
+  border-radius: 2px;
+  background: #000;
+}
+
+.patch-thumb__missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2a1414;
+  color: #ff3b30;
+  border-radius: 2px;
+  font-size: 1.2rem;
+}
+
+.patch-thumb figcaption {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.patch-panel__empty,
+.patch-panel__warning {
+  margin: 8px 0 0;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.patch-panel__label {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  margin: 8px 0 4px;
+}
+
+.patch-panel__now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.patch-panel__now .patch-panel__label {
+  margin: 0;
+}
+
+/* An anchor's patch is what the operator stated; a tracked one is what the
+   tracker decided. Different things, so they do not look the same. */
+.patch-thumb--anchor img {
+  outline: 1px solid rgba(255, 209, 102, 0.75);
+  outline-offset: -1px;
+}
+
+.patch-strip {
+  padding: 0 8px 6px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+
+.patch-strip__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.patch-strip .patch-thumb figcaption {
+  font-weight: 600;
+}
+
+/* -- export screen (todo 5) ------------------------------------------------- */
+
+/* -- the export panel (todo 1, fourth round) --------------------------------
+   The export used to be a modal with a canvas of its own. It is a sidebar tab
+   now, drawing on the viewer, so what is left here is a column of controls that
+   has to behave like the other four panels. */
+
+.export-panel {
+  font-size: 0.85rem;
+}
+
+.export-panel h4 {
+  margin: 14px 0 6px;
+}
+
+.export-panel__saving {
+  color: var(--text-dim);
+  font-size: 0.78rem;
+}
+
+.export-screen__stats {
+  display: grid;
+  gap: 3px;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+
+.export-screen__hint {
+  color: var(--text-dim);
+  margin: 4px 0 8px;
+}
+
+.export-screen__warning {
+  color: #ffd166;
+}
+
+.export-screen__targets,
+.export-screen__renders {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.export-screen__targets li,
+.export-screen__renders li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.export-screen__target-id {
+  min-width: 2.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.export-screen__residual {
+  flex: 1;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Section dividers in the export panel. The settings run down one long column,
+   so each heading gets a rule and a line saying what the controls under it are
+   for — otherwise "Size" and "Deliver at" and "Frames" read as one undivided
+   list of numbers. */
+.panel-section {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 18px 0 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border, #333);
+}
+
+.panel-section:first-of-type {
+  margin-top: 8px;
+}
+
+.panel-section h4 {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.panel-section__note {
+  color: var(--text-dim);
+  font-size: 0.8em;
+  line-height: 1.3;
+}
+
+.panel-section--counted {
+  justify-content: space-between;
+}
+
+/* The export's target points: one row per mark, expanding into its editor when
+   selected. The row and the crosshair on the canvas are the same object, so
+   selecting either highlights both. */
+.target-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 8px;
+  display: grid;
+  gap: 4px;
+}
+
+.target-list__item {
+  border: 1px solid var(--border, #333);
+  border-radius: 4px;
+  padding: 5px 7px;
+  cursor: pointer;
+}
+
+.target-list__item.is-selected {
+  border-color: var(--accent, #4da3ff);
+}
+
+.target-list__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.target-list__id {
+  min-width: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.target-list__where {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
+.target-list__holds {
+  color: var(--text-dim);
+  font-size: 0.85em;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.target-list__remove {
+  padding: 0 6px;
+  line-height: 1.4;
+}
+
+.target-list__editor {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border, #333);
+  cursor: default;
+}
+
+.target-list__tracks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: center;
+}
+
+.panel__header--inline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.export-screen__count {
+  color: var(--text-dim);
+  font-size: 0.85em;
+}
+
+/* Setting the export's own range from the playhead, the way In/Out is set on a
+   timeline: scrub to the frame, press the button. */
+.export-screen__markers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
+.export-screen__markers button {
+  font-size: 0.85em;
+  padding: 2px 8px;
+}
+
+/* The named places a target can be dropped on: the centre and the four thirds
+   intersections. The same positions a drag snaps to, reachable without one. */
+.export-screen__spots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
+.export-screen__spots button {
+  font-size: 0.85em;
+  padding: 2px 7px;
+}
+
+.export-screen__spots button.is-active {
+  border-color: var(--accent, #4da3ff);
+  color: var(--accent, #4da3ff);
+}
+
+.export-screen__renders li a {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.export-panel .field-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 4px 0;
+}
+
+.export-panel .field-row > label {
+  min-width: 5.5rem;
+  color: var(--text-dim);
+}
+
+.export-panel .field-row input[type="number"] {
+  width: 4.5rem;
+}
+
+.export-panel .field-row input[type="range"] {
+  flex: 1;
+  min-width: 90px;
+}
+
+.export-panel .field-row > input:not([type]),
+.export-panel .field-row > input[type="text"] {
+  flex: 1;
+  min-width: 8rem;
+}
+
+.export-screen__go {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* -- the export queue (todo 8, fourth round) -------------------------------- */
+
+.export-queue {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.export-queue__job {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel-alt);
+}
+
+.export-queue__status {
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+  min-width: 4.2rem;
+}
+
+.export-queue__job--running .export-queue__status {
+  color: var(--accent);
+}
+
+.export-queue__job--error .export-queue__status {
+  color: #d64545;
+}
+
+.export-queue__job--cancelled {
+  opacity: 0.55;
+}
+
+.export-queue__name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What an entry is and how long it should take (todo 6, tenth round). Dim,
+   because it is the answer to a question you only ask about one row at a time —
+   the filename is what you scan the list by. */
+.export-queue__meta {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.export-queue__job--pending .export-queue__status {
+  color: var(--text-dim);
+}
+
+.export-queue__job--done .export-queue__status {
+  opacity: 0.7;
+}
+
+.export-queue__bar {
+  flex-basis: 100%;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.export-queue__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* -- a track derived from other tracks (todo 2, tenth round) ---------------- */
+
+.derive-track {
+  margin: 10px 0 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.derive-track__pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 6px 0;
+}
+
+/* What a composite is made of, shown where a tracked point shows its anchors. */
+.composite-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 4px 0;
+}
+
+.composite-sources__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  font-size: 0.78rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-alt);
+}
+
+.composite-sources__gone {
+  padding: 1px 7px;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
+/* "composite" where a tracked point has its algorithm picker. */
+.points-list__composite {
+  padding: 1px 8px;
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-alt);
+}
+
+/* -- per-track overlay toggles (todo 9) ------------------------------------- */
+
+.track-overlays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 5px 0 2px;
+}
+
+.track-overlay {
+  font-size: 0.68rem;
+  padding: 1px 6px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+.track-overlay--on {
+  opacity: 1;
+  color: var(--text);
+}
+
+/* An override is the operator's own decision, not an inherited default. */
+.track-overlay--set {
+  border-color: var(--accent, #4da3ff);
+}
+
+/* The track's eye is off: these cannot change what is drawn, so they do not
+   invite the click. */
+.track-overlay:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+/* -- one track, on or off, in one click (todo 6, ninth round) --------------- */
+
+.track-eye {
+  position: relative;
+  border: none;
+  background: transparent;
+  padding: 0 2px;
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Struck through rather than swapped for a second glyph: there is no slashed
+   eye that can be relied on to exist in the operator's fonts. */
+.track-eye--off {
+  opacity: 0.45;
+}
+
+.track-eye--off::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--text);
+  transform: rotate(-20deg);
+}
+
+/* -- the track's colour, as the swatch that shows it (todo 7) --------------- */
+
+.track-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+/* A colour input, wearing whatever swatch class the panel already used, so the
+   thing that says "this track's colour" is the thing that changes it. */
+.track-swatch input[type="color"] {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  /* Bigger than the plain swatch it replaces: this one has to be hit. The
+     shape stays the panel's own — a circle on the card, a square on the
+     timeline row — because the swatch is how a track is recognised. */
+  width: 13px;
+  height: 13px;
+}
+
+.track-swatch input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.track-swatch input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: inherit;
+}
+
+/* Its own rule, not a comma-joined one: a selector list containing a pseudo-
+   element the browser does not know is dropped whole, taking the other half of
+   the styling with it. */
+.track-swatch input[type="color"]::-moz-color-swatch {
+  border: none;
+  border-radius: inherit;
+}
+
+.track-swatch__reset {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  padding: 0;
+  font-size: 0.7rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.track-swatch__reset:hover {
+  color: var(--text);
+}
+
+/* -- explanatory copy (todo 11) --------------------------------------------- */
+
+.panel__explainer {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--accent, #4da3ff);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.panel__explainer strong {
+  color: var(--text);
+}
+
+.field-help {
+  margin: -2px 0 10px;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+
+/* -- transport: playback rate and In/Out (todos 1, 3) ----------------------- */
+
+.timeline__rate {
+  font-size: 0.8rem;
+}
+
+.timeline__range {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 0.8rem;
+}
+
+.timeline__range-label {
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  min-width: 7rem;
+}
+
+/* "Go to this marker" — narrower than the buttons that *set* the markers, so
+   the pair reads as one control rather than four equal ones. */
+.timeline__goto {
+  padding: 2px 6px;
+  min-width: 0;
+}
+
+/* -- choosing what goes into the solve (todo 6, fourth round) --------------- */
+
+.solve-panel__heading {
+  margin: 14px 0 6px;
+  font-size: 0.9rem;
+}
+
+.solve-tracks {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 6px;
+  display: grid;
+  gap: 2px;
+}
+
+.solve-tracks label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.solve-tracks__untracked label {
+  opacity: 0.55;
+}
+
+.solve-tracks__id {
+  min-width: 2.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.solve-tracks__stats {
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* -- deleting an anchor from its image (todo 9, fourth round) --------------- */
+
+.patch-thumb {
+  position: relative;
+}
+
+.patch-thumb--selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.patch-thumb__delete {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  z-index: 1;
+  padding: 0 4px;
+  line-height: 1.1;
+  font-size: 0.75rem;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.65);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  opacity: 0;
+}
+
+.patch-thumb:hover .patch-thumb__delete,
+.patch-thumb--selected .patch-thumb__delete {
+  opacity: 1;
+}
+
+.patch-thumb__delete:hover:not(:disabled) {
+  color: #fff;
+  background: #d64545;
+  border-color: #d64545;
+}
+
+.patch-thumb__delete:disabled {
+  opacity: 0.35;
+}
+
+/* -- new-track card: tracker, marking tool and options, before the click -- */
+
+.new-track {
+  display: grid;
+  /* One column no wider than the panel: left to `auto`, the longest tracker
+     name in the select and the slider readouts pushed the card off its edge. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 0.8rem;
+}
+
+.new-track__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.new-track__label {
+  min-width: 5.5rem;
+  color: var(--text-dim);
+}
+
+.new-track__row select {
+  flex: 1;
+  min-width: 0;
+}
+
+.new-track__note {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.new-track__segmented {
+  display: inline-flex;
+}
+
+.new-track__segmented button {
+  border-radius: 0;
+  padding: 2px 12px;
+}
+
+.new-track__segmented button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.new-track__segmented button:last-child {
+  border-radius: 0 4px 4px 0;
+  margin-left: -1px;
+}
+
+.new-track__prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+}

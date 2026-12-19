@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Point Stabilizer · 锁定点 / 框选区域稳定</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#111823; --panel-2:#16202e; --line:#22303f;
+    --text:#e6edf5; --muted:#8fa3b8; --accent:#2fd4b2; --accent-2:#3aa0ff;
+    --warn:#ffb648; --err:#ff6b6b; --ok:#2fd4b2;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:"Microsoft YaHei UI","Segoe UI",system-ui,-apple-system,sans-serif;font-size:14px}
+  a{color:var(--accent-2)}
+  .wrap{max-width:1120px;margin:0 auto;padding:22px 20px 60px}
+  header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  header h1{font-size:20px;margin:0;letter-spacing:.4px}
+  header .ver{color:var(--muted);font-size:12px}
+  .banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 20px;
+    padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;
+    font-size:12px;border:1px solid var(--line);background:var(--panel-2);color:var(--muted)}
+  .pill.ok{color:#0b0f14;background:var(--ok);border-color:var(--ok);font-weight:600}
+  .pill.warn{color:#221600;background:var(--warn);border-color:var(--warn);font-weight:600}
+  .pill.err{color:#fff;background:var(--err);border-color:var(--err);font-weight:600}
+  .dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+  .step{position:relative;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel);cursor:pointer;transition:.15s}
+  .step:hover{border-color:#2c4258}
+  .step.active{border-color:var(--accent);box-shadow:0 0 0 1px rgba(47,212,178,.35) inset}
+  .step.done .num{background:var(--accent);color:#06120f;border-color:var(--accent)}
+  .step .num{display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;
+    border-radius:50%;border:1px solid var(--line);font-size:12px;color:var(--muted);margin-right:8px}
+  .step .t{font-weight:600}
+  .step .s{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+
+  .panel{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);
+    padding:18px;margin-bottom:16px}
+  .panel h2{font-size:15px;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+  .panel h2 .hint{font-weight:400;color:var(--muted);font-size:12px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input[type=text],input[type=number],select{
+    background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    border-radius:10px;padding:9px 11px;font-size:13px;outline:none;font-family:inherit}
+  input[type=text]:focus,select:focus{border-color:var(--accent-2)}
+  input.grow{flex:1;min-width:320px}
+  button{background:var(--panel-2);color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:9px 16px;font-size:13px;cursor:pointer;font-family:inherit;transition:.15s}
+  button:hover{border-color:var(--accent-2)}
+  button.primary{background:linear-gradient(135deg,var(--accent),#1fb894);color:#06120f;
+    border-color:transparent;font-weight:700}
+  button.primary:hover{filter:brightness(1.06)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .ghost{background:transparent}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{border:0;border-radius:0;padding:8px 14px;background:var(--panel-2);color:var(--muted)}
+  .seg button.on{background:rgba(47,212,178,.16);color:var(--accent);font-weight:600}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{padding:5px 10px;border-radius:8px;background:var(--panel-2);border:1px solid var(--line);
+    font-size:12px;color:var(--muted)}
+  .chip b{color:var(--text);font-weight:600}
+
+  .preview-box{position:relative;display:inline-block;margin-top:14px;border-radius:12px;overflow:hidden;
+    border:1px solid var(--line);background:#000;max-width:100%;line-height:0}
+  .preview-box img{display:block;max-width:100%;cursor:crosshair;user-select:none;-webkit-user-drag:none}
+  .cross{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;
+    border:2px solid var(--accent);border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.55);display:none}
+  .cross:after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;
+    background:var(--accent);border-radius:50%}
+  .rect{position:absolute;border:2px dashed var(--accent);background:rgba(47,212,178,.14);
+    pointer-events:none;display:none}
+  .empty{padding:34px 18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel-2);
+    cursor:pointer;transition:.15s;position:relative}
+  .card:hover{border-color:#2c4258}
+  .card.sel{border-color:var(--accent);box-shadow:0 0 0 1px rgba(47,212,178,.35) inset}
+  .card .name{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .card .tag{font-size:12px;color:var(--muted);margin:6px 0 10px;line-height:1.6}
+  .card .meta{font-size:12px;color:var(--muted);display:grid;gap:4px}
+  .card .meta span b{color:var(--text)}
+  .badge{position:absolute;top:12px;right:12px;font-size:11px;padding:2px 7px;border-radius:999px;
+    background:rgba(58,160,255,.16);color:var(--accent-2);border:1px solid rgba(58,160,255,.35)}
+  .stars{color:var(--warn);letter-spacing:1px}
+
+  .bar{height:9px;background:var(--panel-2);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;transition:width .25s;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+  .stages{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .stage{padding:4px 10px;border-radius:8px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .stage.active{border-color:var(--accent);color:var(--accent);background:rgba(47,212,178,.1)}
+  .stage.done{color:#06120f;background:var(--accent);border-color:var(--accent);font-weight:600}
+  canvas#curve{width:100%;height:120px;background:#0a121b;border:1px solid var(--line);border-radius:10px;display:block}
+  video{width:100%;max-width:100%;border-radius:12px;border:1px solid var(--line);background:#000}
+  .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .thumbs figure{margin:0;text-align:center}
+  .thumbs img{width:190px;border-radius:8px;border:1px solid var(--line);display:block}
+  .thumbs figcaption{font-size:11.5px;color:var(--muted);margin-top:4px}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:500}
+  td b{color:var(--text)}
+
+  pre{background:#0a121b;border:1px solid var(--line);border-radius:10px;padding:12px;
+    overflow:auto;max-height:320px;font-size:12px;line-height:1.55;color:#b7cbe0}
+  .note{font-size:12px;color:var(--muted);line-height:1.7}
+  .warnbox{border:1px solid rgba(255,182,72,.4);background:rgba(255,182,72,.08);
+    border-radius:10px;padding:10px 12px;font-size:12.5px;color:#ffd79a;margin-top:12px}
+  .okbox{border:1px solid rgba(47,212,178,.4);background:rgba(47,212,178,.08);
+    border-radius:10px;padding:10px 12px;font-size:12.5px;color:#a8f0e0;margin-top:12px}
+  .errbox{border:1px solid rgba(255,107,107,.4);background:rgba(255,107,107,.08);
+    border-radius:10px;padding:10px 12px;font-size:12.5px;color:#ffc2c2;margin-top:12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field{display:grid;gap:6px}
+  .field label{font-size:12px;color:var(--muted)}
+  .switch{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+  .foot{margin-top:22px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  details.adv{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+  details.adv>summary{cursor:pointer;color:var(--muted);font-size:12.5px}
+  /* ---- 跟踪质量可视化 ---- */
+  .qc-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .qc-stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel-2)}
+  .qc-stat .k{font-size:12px;color:var(--muted)}
+  .qc-stat .v{font-size:17px;font-weight:700;margin-top:4px}
+  .qc-stat .x{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .qc-levels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+  .qc-lv{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#0d1620;font-size:12px}
+  .qc-lv.zero{opacity:.7}
+  .qc-lv .n{display:flex;align-items:center;gap:6px;color:var(--muted)}
+  .qc-lv .c{font-size:15px;font-weight:700;margin-top:4px}
+  .qc-lv .z{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+  .sw{width:9px;height:9px;border-radius:2px;display:inline-block;flex:0 0 auto}
+  .qc-sect{font-size:12.5px;color:var(--muted);margin:16px 0 6px;display:flex;
+    justify-content:space-between;gap:10px;flex-wrap:wrap}
+  #qcCurve,#qcStrip,#qcTimeline{width:100%;background:#0a121b;border:1px solid var(--line);
+    border-radius:10px;display:block;cursor:crosshair}
+  #qcCurve{height:176px}
+  #qcStrip{height:32px}
+  #qcTimeline{height:80px}
+  #qcFrameInfo{margin-top:12px}
+  .qc-sect{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+    font-size:12.5px;color:var(--muted);margin:16px 0 8px;padding-top:10px;border-top:1px solid var(--line)}
+  .qc-sect:first-child{padding-top:0;border-top:0;margin-top:0}
+  .qc-sect span:first-child{color:var(--text);font-weight:600;font-size:13px}
+  #qcCurve,#qcStrip,#qcTimeline{cursor:crosshair}
+
+  @media (max-width:900px){.cards{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}
+    .steps{grid-template-columns:repeat(2,1fr)}
+    .qc-sum,.qc-levels{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AI Point Stabilizer</h1>
+    <span class="ver" id="ver">V1.1 · 第三批</span>
+    <span class="pill" id="modePill"><span class="dot"></span> 加载中</span>
+  </header>
+
+  <div class="banner">
+    <span class="pill ok">本地优先</span>
+    <span class="pill" id="guardPill">离线守卫检查中</span>
+    <span class="pill" id="profilePill">质量档：均衡</span>
+    <span class="note" style="margin-left:auto">画面不上传 · 默认仅绑定 127.0.0.1 · vendor 只读</span>
+  </div>
+
+  <div class="steps" id="steps">
+    <div class="step" data-step="1"><span class="num">1</span><span class="t">导入视频</span><span class="s">本地路径与元信息</span></div>
+    <div class="step" data-step="2"><span class="num">2</span><span class="t">点选 / 框选</span><span class="s">框选矩形区域或点选锁定点</span></div>
+    <div class="step" data-step="3"><span class="num">3</span><span class="t">跟踪</span><span class="s">质量档 + 实时进度与置信度</span></div>
+    <div class="step" data-step="4"><span class="num">4</span><span class="t">预览导出</span><span class="s">播放与下载稳定化 mp4</span></div>
+  </div>
+
+  <!-- ============ Step 1 ============ -->
+  <section class="panel" data-panel="1">
+    <h2>1 · 导入视频 <span class="hint">支持 mp4 / mov / mkv / avi / webm 等，直接从本机读取，全程不上传</span></h2>
+    <div class="row">
+      <input class="grow" type="text" id="videoPath" placeholder="例如：C:\Users\你\Desktop\6月27日.mp4" />
+      <button class="primary" id="btnProbe">读取视频</button>
+    </div>
+    <div class="chips" id="videoChips"></div>
+    <div id="videoMsg"></div>
+  </section>
+
+  <!-- ============ Step 2 ============ -->
+  <section class="panel" data-panel="2">
+    <h2>2 · 点选 / 框选目标 <span class="hint">框选：在画面上按住鼠标拖出一个矩形（至少 8×8 像素）；点选：单击画面标记锁定点</span></h2>
+    <div class="row">
+      <div class="seg" id="toolSeg">
+        <button data-tool="box" class="on">框选区域</button>
+        <button data-tool="point">点选锁定点</button>
+      </div>
+      <span class="note">取帧位置</span>
+      <input type="number" id="atSec" value="0" min="0" step="0.1" style="width:110px" />
+      <span class="note">秒</span>
+      <button id="btnFrame">重新取帧</button>
+      <button class="ghost" id="btnClearPick">清除标记</button>
+    </div>
+    <div class="row" style="margin-top:10px"><span class="note" id="pickInfo">尚未标记</span></div>
+    <div id="previewArea"><div class="empty">先在第一步读取视频</div></div>
+  </section>
+
+  <!-- ============ Step 3 ============ -->
+  <section class="panel" data-panel="3">
+    <h2>3 · 框选区域跟踪 <span class="hint">档位真实作用于跟踪、求解与导出参数，切换后立即用于本次任务</span></h2>
+    <div class="cards" id="profileCards"></div>
+
+    <div class="row" style="margin-top:18px">
+      <button class="primary" id="btnStart">开始跟踪并导出</button>
+      <button class="ghost" id="btnCancelJob" disabled>取消任务</button>
+      <span class="note" id="jobHint">需要先在第二步完成框选或点选</span>
+    </div>
+
+    <div id="jobBox" style="margin-top:16px;display:none">
+      <div class="bar"><i id="jobBar"></i></div>
+      <div class="stages" id="jobStages"></div>
+      <div class="row">
+        <span class="note" id="jobMsg">排队中…</span>
+        <span class="note" id="jobMeta" style="margin-left:auto"></span>
+      </div>
+      <canvas id="curve" width="900" height="120"></canvas>
+      <div class="row" style="margin-top:8px">
+        <span class="note" id="curveMeta">逐帧置信度（主锚点）</span>
+      </div>
+    </div>
+
+    <details class="adv">
+      <summary>高级：服务模式与可选视觉增强（默认纯本地，不调用任何大模型）</summary>
+      <div class="grid2" style="margin-top:14px">
+        <div class="field">
+          <label>服务模式</label>
+          <select id="modeSel">
+            <option value="LOCAL_ONLY">纯本地 LOCAL_ONLY</option>
+            <option value="LOCAL_VLM">本地视觉模型 LOCAL_VLM</option>
+            <option value="CLOUD_VLM">云端视觉模型 CLOUD_VLM</option>
+          </select>
+          <div class="note" id="modeTip">纯本地模式：不联网、不上传，稳定功能完整可用。</div>
+        </div>
+        <div class="field">
+          <label>离线守卫结论</label>
+          <div id="guardDetail" class="note">检查中…</div>
+          <div class="row" style="margin-top:8px">
+            <button class="ghost" id="btnSaveSettings">保存设置</button>
+            <button class="ghost" id="btnRecheck">重新体检</button>
+          </div>
+          <div id="saveOut"></div>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:16px">
+        <div class="field">
+          <label>本地视觉模型（可选，仅走回环地址）</label>
+          <div class="row">
+            <select id="localKind" style="width:150px"></select>
+            <input type="text" id="localUrl" placeholder="http://127.0.0.1:11434" style="flex:1;min-width:160px" />
+          </div>
+          <div class="row" style="margin-top:8px">
+            <input type="text" id="localModel" placeholder="qwen2.5vl:3b" style="flex:1;min-width:160px" />
+            <label class="switch"><input type="checkbox" id="localEnabled" /> 启用</label>
+            <button id="btnTestLocal">测试连接</button>
+          </div>
+          <div id="localTestOut"></div>
+        </div>
+        <div class="field">
+          <label>云端视觉模型（可选，默认不允许上传画面）</label>
+          <div class="row">
+            <select id="cloudKind" style="width:170px"></select>
+            <input type="text" id="cloudUrl" placeholder="https://.../v1" style="flex:1;min-width:160px" />
+          </div>
+          <div class="row" style="margin-top:8px">
+            <input type="text" id="cloudModel" placeholder="模型名" style="flex:1;min-width:120px" />
+            <input type="text" id="cloudKey" placeholder="API Key（留空=保留原值）" style="flex:1;min-width:140px" />
+            <label class="switch"><input type="checkbox" id="cloudEnabled" /> 启用</label>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <label class="switch"><input type="checkbox" id="cloudAllowFrame" /> 授权上传画面帧</label>
+            <button id="btnTestCloud">测试连接</button>
+          </div>
+          <div id="cloudTestOut"></div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ Step 4 ============ -->
+  <section class="panel" data-panel="4">
+    <h2>4 · 预览与导出 <span class="hint">在线播放稳定化结果，或下载 mp4</span></h2>
+    <div id="resultArea"><div class="empty">还没有完成任务，先在第三步开始跟踪</div></div>
+  </section>
+
+  <!-- ============ Step 4 · 跟踪质量可视化 ============ -->
+  <section class="panel" data-panel="4">
+    <h2>跟踪质量可视化 <span class="hint">数据取自本次任务报告 quality_control；点曲线 / 状态条 / 时间轴任意位置即可定位到对应帧</span></h2>
+    <div id="qcEmpty" class="empty">完成一次跟踪后，这里会显示逐帧可信度曲线、七级策略状态条与失败区间高亮</div>
+    <div id="qcBody" style="display:none">
+      <div id="qcNote"></div>
+
+      <div class="qc-sect"><span>汇总面板</span><span id="qcSummaryMeta"></span></div>
+      <div class="qc-sum" id="qcSummary"></div>
+
+      <div class="qc-sect"><span>七级策略触发计数（色块为图例）</span><span id="qcLevelsMeta"></span></div>
+      <div class="qc-levels" id="qcLevels"></div>
+
+      <div class="qc-sect"><span>① 逐帧可信度曲线（纵轴 0–1，虚线为三档阈值）</span><span id="qcCurveMeta2"></span></div>
+      <canvas id="qcCurve"></canvas>
+
+      <div class="qc-sect"><span>② 七级策略逐帧状态着色条</span><span id="qcStripMeta"></span></div>
+      <canvas id="qcStrip"></canvas>
+
+      <div class="qc-sect"><span>③ 失败区间 / 遮挡区间 / 低可信帧时间轴</span><span id="qcTlMeta"></span></div>
+      <canvas id="qcTimeline"></canvas>
+
+      <div id="qcFrameInfo" class="note">点击上面任意一条轨道，可定位到对应帧，并把上方结果视频跳转到该帧。</div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span id="footLeft">aips · 本地优先视频锁定点 / 框选区域稳定</span>
+    <span id="footRight"></span>
+  </div>
+</div>
+
+<script>
+const S = {
+  video: null,
+  tool: "box",
+  rect: null,            // 源像素坐标 {x,y,w,h}
+  point: null,           // 源像素坐标 {x,y}
+  profile: "balanced",
+  serviceMode: "LOCAL_ONLY",
+  catalog: null,
+  settings: null,
+  previewSize: null,
+  step: 1,
+  jobId: null,
+  job: null,
+  timer: null,
+  seen: {},
+  curve: [],
+};
+
+const STAGES = [
+  ["probe", "读取视频"],
+  ["project", "生成项目"],
+  ["track", "区域跟踪"],
+  ["solve", "运动求解"],
+  ["render", "渲染导出"],
+  ["preview", "生成预览"],
+];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => (
+  {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function errText(data){
+  let d = data && (data.detail !== undefined ? data.detail : data.message);
+  for(let i = 0; i < 4 && d && typeof d === "object"; i++){
+    if(d.message !== undefined) d = d.message;
+    else if(d.detail !== undefined) d = d.detail;
+    else d = JSON.stringify(d);
+  }
+  return d ? String(d) : "请求失败";
+}
+
+async function api(path, opts){
+  const res = await fetch(path, Object.assign({headers:{"Content-Type":"application/json"}}, opts || {}));
+  let data = null;
+  try { data = await res.json(); } catch(e){ data = null; }
+  if(!res.ok) throw new Error(errText(data) + "（HTTP " + res.status + "）");
+  return data;
+}
+
+function setStep(n){
+  S.step = n;
+  document.querySelectorAll(".step").forEach(el=>{
+    const k = Number(el.dataset.step);
+    el.classList.toggle("active", k === n);
+    el.classList.toggle("done", k < n);
+  });
+  document.querySelectorAll("[data-panel]").forEach(el=>{
+    el.style.display = Number(el.dataset.panel) === n ? "" : "none";
+  });
+}
+
+/* ---------------- 顶部状态 ---------------- */
+async function refreshGuard(){
+  try{
+    const h = await api("/api/v1/health");
+    $("ver").textContent = "V1.1 · " + h.build + " · v" + h.version;
+    const pil = $("modePill");
+    pil.className = "pill " + (h.effective_mode === "LOCAL_ONLY" ? "ok" : "");
+    pil.innerHTML = '<span class="dot"></span> ' + esc(h.effective_mode) + (h.degraded ? "（已回落）" : "");
+    $("footRight").textContent = "已运行 " + h.uptime_s + "s · " + h.host + ":" + h.port;
+  }catch(e){ /* 顶部刷新失败不阻塞主流程 */ }
+}
+
+async function refreshGuardDetail(){
+  const box = $("guardDetail");
+  try{
+    const g = await api("/api/v1/guard?mode=" + encodeURIComponent(S.serviceMode));
+    const eff = g.effective_mode;
+    let html = '<div class="' + (g.degraded ? "warnbox" : "okbox") + '"><b>' + esc(g.service_mode) + ' → ' + esc(eff) + '</b>';
+    if(g.degraded){
+      html += '<div style="margin-top:6px">已自动回落，原因：</div><ul style="margin:6px 0 0 18px;padding:0">'
+        + (g.reasons || []).map(r=>'<li>'+esc(r)+'</li>').join("") + '</ul>';
+    }else{
+      html += '<div style="margin-top:6px">' + esc((g.reasons || [])[0] || "准入条件满足") + '</div>';
+    }
+    html += '</div>';
+    const checks = g.checks || [];
+    if(checks.length){
+      html += '<table style="margin-top:10px"><tr><th>检查项</th><th>结果</th><th>说明</th></tr>';
+      checks.forEach(c=>{
+        html += '<tr><td>'+esc(c.name)+'</td><td>' +
+          (c.ok ? '<b style="color:#2fd4b2">通过</b>' : '<b style="color:#ff6b6b">不通过</b>') +
+          '</td><td>'+esc(c.detail)+'</td></tr>';
+      });
+      html += '</table>';
+    }
+    const vram = (g.vram && g.vram.data) || {};
+    if(vram.available){
+      html += '<div class="note" style="margin-top:8px">显存：' +
+        (vram.gpus || []).map(x=>esc(x.name)+" 空闲 " + x.free_mb + "MB / " + x.total_mb + "MB").join("；") + '</div>';
+    }
+    box.innerHTML = html;
+    const g2 = $("guardPill");
+    g2.className = "pill " + (g.degraded ? "warn" : "ok");
+    g2.textContent = g.degraded ? "守卫已拦截并回落" : "守卫通过 · 仅本机";
+  }catch(e){
+    box.innerHTML = '<div class="errbox">守卫体检失败：' + esc(e.message) + '</div>';
+  }
+}
+
+/* ---------------- Step 1 ---------------- */
+async function probeVideo(){
+  const path = $("videoPath").value.trim();
+  if(!path){ alert("请先填写视频路径"); return; }
+  $("videoMsg").innerHTML = '<div class="note">读取中…</div>';
+  try{
+    const v = await api("/api/v1/video/probe", {method:"POST", body: JSON.stringify({path, at_seconds: Number($("atSec").value) || 0})});
+    S.video = v;
+    const chips = [
+      ["分辨率", v.width + " × " + v.height],
+      ["时长", v.duration_s + " s"],
+      ["帧率", v.fps + " fps"],
+      ["帧数", v.frame_count],
+      ["大小", v.size_mb + " MB"],
+      ["取向", v.orientation],
+    ];
+    $("videoChips").innerHTML = chips.map(([k,val])=>'<span class="chip">'+esc(k)+' <b>'+esc(val)+'</b></span>').join("");
+    $("videoMsg").innerHTML = '<div class="okbox">已读取：' + esc(v.path) + '</div>';
+    $("atSec").max = v.duration_s;
+    S.rect = null; S.point = null;
+    renderPreview(v.preview_jpeg_b64, v.preview_size);
+    updatePickInfo();
+    setStep(2);
+  }catch(e){
+    S.video = null;
+    $("videoChips").innerHTML = "";
+    $("videoMsg").innerHTML = '<div class="errbox">读取失败：' + esc(e.message) + '</div>';
+  }
+}
+
+/* ---------------- Step 2：点选 / 框选 ---------------- */
+function renderPreview(b64, size){
+  if(!b64){ $("previewArea").innerHTML = '<div class="empty">该位置无法取帧，换个时间点试试</div>'; return; }
+  S.previewSize = size || null;
+  const box = document.createElement("div");
+  box.className = "preview-box";
+
+  const img = new Image();
+  img.src = "data:image/jpeg;base64," + b64;
+  img.id = "previewImg";
+  img.draggable = false;
+
+  const cross = document.createElement("div");
+  cross.className = "cross";
+  cross.id = "cross";
+
+  const rect = document.createElement("div");
+  rect.className = "rect";
+  rect.id = "boxRect";
+
+  box.appendChild(img); box.appendChild(cross); box.appendChild(rect);
+  $("previewArea").innerHTML = "";
+  $("previewArea").appendChild(box);
+
+  let dragFrom = null;
+
+  const toFrac = (ev)=>{
+    const r = img.getBoundingClientRect();
+    const fx = (ev.clientX - r.left) / r.width;
+    const fy = (ev.clientY - r.top) / r.height;
+    return {fx: Math.min(1, Math.max(0, fx)), fy: Math.min(1, Math.max(0, fy)), r};
+  };
+
+  const paintRect = (fx0, fy0, fx1, fy1, r)=>{
+    const left = Math.min(fx0, fx1) * r.width;
+    const top = Math.min(fy0, fy1) * r.height;
+    const w = Math.abs(fx1 - fx0) * r.width;
+    const h = Math.abs(fy1 - fy0) * r.height;
+    rect.style.display = "block";
+    rect.style.left = left + "px";
+    rect.style.top = top + "px";
+    rect.style.width = w + "px";
+    rect.style.height = h + "px";
+  };
+
+  const restoreRect = ()=>{
+    if(S.tool === "box" && S.rect && S.video){
+      const r = img.getBoundingClientRect();
+      if(!r.width) return;
+      paintRect(S.rect.x / S.video.width, S.rect.y / S.video.height,
+        (S.rect.x + S.rect.w) / S.video.width, (S.rect.y + S.rect.h) / S.video.height, r);
+    } else {
+      rect.style.display = "none";
+    }
+    if(S.tool === "point" && S.point && S.video){
+      const r = img.getBoundingClientRect();
+      cross.style.display = "block";
+      cross.style.left = (S.point.x / S.video.width * r.width) + "px";
+      cross.style.top = (S.point.y / S.video.height * r.height) + "px";
+    } else {
+      cross.style.display = "none";
+    }
+  };
+  S.restoreOverlay = restoreRect;
+
+  img.addEventListener("mousedown", (ev)=>{
+    if(!S.video || S.tool !== "box") return;
+    ev.preventDefault();
+    const p = toFrac(ev);
+    dragFrom = p;
+    rect.style.display = "block";
+    rect.style.left = (p.fx * p.r.width) + "px";
+    rect.style.top = (p.fy * p.r.height) + "px";
+    rect.style.width = "0px";
+    rect.style.height = "0px";
+  });
+
+  window.addEventListener("mousemove", (ev)=>{
+    if(!dragFrom || !S.video) return;
+    const p = toFrac(ev);
+    paintRect(dragFrom.fx, dragFrom.fy, p.fx, p.fy, p.r);
+  });
+
+  window.addEventListener("mouseup", (ev)=>{
+    if(!dragFrom || !S.video) return;
+    const p = toFrac(ev);
+    const fx0 = Math.min(dragFrom.fx, p.fx), fx1 = Math.max(dragFrom.fx, p.fx);
+    const fy0 = Math.min(dragFrom.fy, p.fy), fy1 = Math.max(dragFrom.fy, p.fy);
+    dragFrom = null;
+    const W = S.video.width, H = S.video.height;
+    let x = fx0 * W, y = fy0 * H, w = (fx1 - fx0) * W, h = (fy1 - fy0) * H;
+    if(w < 8 || h < 8){
+      S.rect = null;
+      $("pickInfo").innerHTML = '<span style="color:#ffb648">框选太小（' + w.toFixed(0) + '×' + h.toFixed(0) + '），至少 8×8 像素，请重新拖拽</span>';
+      restoreRect();
+      updateStartState();
+      return;
+    }
+    S.rect = {x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100,
+              w: Math.round(w * 100) / 100, h: Math.round(h * 100) / 100};
+    S.point = null;
+    restoreRect();
+    updatePickInfo();
+    updateStartState();
+  });
+
+  img.addEventListener("click", (ev)=>{
+    if(!S.video || S.tool !== "point") return;
+    const p = toFrac(ev);
+    S.point = {x: Math.round(p.fx * S.video.width * 100) / 100,
+               y: Math.round(p.fy * S.video.height * 100) / 100};
+    S.rect = null;
+    restoreRect();
+    updatePickInfo();
+    updateStartState();
+  });
+
+  restoreRect();
+}
+
+function currentAnchorFrame(){
+  if(!S.video) return 0;
+  const sec = Number($("atSec").value) || 0;
+  return Math.max(0, Math.min(S.video.frame_count - 1, Math.round(sec * S.video.fps)));
+}
+
+function updatePickInfo(){
+  const f = currentAnchorFrame();
+  if(S.tool === "box" && S.rect){
+    $("pickInfo").innerHTML = '框选 <b>' + S.rect.w.toFixed(0) + ' × ' + S.rect.h.toFixed(0) + '</b> 像素 · 左上 (' +
+      S.rect.x.toFixed(0) + ', ' + S.rect.y.toFixed(0) + ') · 锚点帧 ' + f;
+  } else if(S.tool === "point" && S.point){
+    $("pickInfo").innerHTML = '锁定点 <b>(' + S.point.x.toFixed(0) + ', ' + S.point.y.toFixed(0) + ')</b> · 锚点帧 ' + f;
+  } else {
+    $("pickInfo").textContent = S.tool === "box" ? "在预览画面上按住拖拽出一个矩形" : "在预览画面上单击标记锁定点";
+  }
+}
+
+function updateStartState(){
+  const ready = !!(S.video && (S.rect || S.point));
+  $("btnStart").disabled = !ready;
+  $("jobHint").textContent = !S.video ? "需要先在第一步导入视频"
+    : (ready ? "已就绪：将按所选档位跟踪并导出 mp4" : "需要先在第二步完成框选或点选");
+}
+
+async function refreshFrame(){
+  if(!S.video){ alert("请先读取视频"); return; }
+  try{
+    const r = await api("/api/v1/preview-frame", {method:"POST", body: JSON.stringify({path: S.video.path, at_seconds: Number($("atSec").value) || 0})});
+    renderPreview(r.preview_jpeg_b64, r.preview_size);
+    updatePickInfo();
+  }catch(e){
+    $("previewArea").innerHTML = '<div class="errbox">取帧失败：' + esc(e.message) + '</div>';
+  }
+}
+
+/* ---------------- Step 3：质量档与真实任务 ---------------- */
+function renderProfiles(cat){
+  S.catalog = cat;
+  const box = $("profileCards");
+  box.innerHTML = cat.profiles.map(p=>{
+    const sel = p.name === S.profile ? " sel" : "";
+    const badge = p.name === cat.default ? '<span class="badge">推荐</span>' : "";
+    return '<div class="card'+sel+'" data-profile="'+p.name+'">'+badge+
+      '<div class="name">'+esc(p.label)+' <span class="stars">'+ "★".repeat(p.est_quality) + '</span></div>'+
+      '<div class="tag">'+esc(p.tagline)+'<br>'+esc(p.description)+'</div>'+
+      '<div class="meta">'+
+        '<span>速度 <b>'+esc(p.est_speed)+'</b></span>'+
+        '<span>代理短边 <b>'+p.proxy_short_side+'p</b> · 辅助点 <b>'+p.aux_point_count+'</b></span>'+
+        '<span>关键帧间隔 <b>'+p.keyframe_interval+'</b> 帧 · 亚像素 <b>'+p.subpixel_rounds+'</b> 轮</span>'+
+        '<span>最大裁切 <b>'+p.max_zoom+'×</b> · 平滑 <b>'+p.smooth_alpha+'</b></span>'+
+        '<span>导出 <b>'+esc(p.export_codec)+' CRF'+p.export_crf+' '+esc(p.export_preset)+'</b></span>'+
+      '</div></div>';
+  }).join("");
+  box.querySelectorAll(".card").forEach(el=>{
+    el.addEventListener("click", ()=> chooseProfile(el.dataset.profile, el));
+  });
+  const cur = cat.profiles.find(p=>p.name === cat.current) || cat.profiles.find(p=>p.name === S.profile);
+  $("profilePill").textContent = "质量档：" + (cur ? cur.label : "均衡");
+}
+
+async function chooseProfile(name, el){
+  S.profile = name;
+  if(el){
+    document.querySelectorAll(".card").forEach(c=>c.classList.toggle("sel", c === el));
+  }
+  const p = (S.catalog && S.catalog.profiles || []).find(x=>x.name === name);
+  $("profilePill").textContent = "质量档：" + (p ? p.label : name);
+  try{
+    await api("/api/v1/settings", {method:"PUT", body: JSON.stringify({quality_profile: name})});
+    if(S.settings) S.settings.quality_profile = name;
+  }catch(e){ /* 持久化失败不阻断，本次任务仍按所选档位执行 */ }
+}
+
+function stageHtml(active, seen){
+  return STAGES.map(([k, label])=>{
+    const cls = seen[k] ? (k === active ? "stage active" : "stage done") : "stage";
+    return '<span class="' + cls + '" data-key="' + k + '">' + label + '</span>';
+  }).join("");
+}
+
+function refreshStages(){
+  $("jobStages").innerHTML = stageHtml(S.job && S.job.stage, S.seen);
+}
+
+function drawCurve(curve){
+  curve = normCurve(curve);
+  const cv = $("curve");
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || 900, h = cv.clientHeight || 120;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  ctx.strokeStyle = "#1c2b3a"; ctx.lineWidth = 1;
+  [0.25, 0.5, 0.75].forEach(r=>{
+    ctx.beginPath(); ctx.moveTo(0, h * r); ctx.lineTo(w, h * r); ctx.stroke();
+  });
+  ctx.strokeStyle = "rgba(255,182,72,.55)"; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(0, h * (1 - 0.34)); ctx.lineTo(w, h * (1 - 0.34)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  if(!curve || !curve.length){
+    ctx.fillStyle = "#8fa3b8"; ctx.font = "12px 'Microsoft YaHei UI',sans-serif";
+    ctx.fillText("等待跟踪数据…", 12, h / 2);
+    return;
+  }
+  const maxF = Math.max(1, curve[curve.length - 1].f);
+  ctx.beginPath();
+  curve.forEach((pt, i)=>{
+    const x = (pt.f / maxF) * (w - 8) + 4;
+    const y = h - Math.max(0, Math.min(1, pt.c)) * (h - 10) - 5;
+    if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = "#2fd4b2"; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.lineTo(w - 4, h); ctx.lineTo(4, h); ctx.closePath();
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "rgba(47,212,178,.28)");
+  grad.addColorStop(1, "rgba(47,212,178,0)");
+  ctx.fillStyle = grad; ctx.fill();
+
+  let sum = 0, low = 0;
+  curve.forEach(pt=>{ sum += pt.c; if(pt.c < 0.5) low++; });
+  const mean = sum / curve.length;
+  $("curveMeta").innerHTML = '逐帧置信度（主锚点）· 采样 ' + curve.length + ' 点 · 均值 <b>' + mean.toFixed(3) +
+    '</b> · 低于 0.5 的采样点 <b>' + low + '</b> 个 · 虚线为失配阈值 0.34';
+}
+
+async function startJob(){
+  if(!S.video || (!S.rect && !S.point)){ alert("请先在第二步完成框选或点选"); return; }
+  const body = {
+    path: S.video.path,
+    frame: currentAnchorFrame(),
+    profile: S.profile,
+    border: "auto_zoom",
+    aux_points: true,
+    box: S.rect || null,
+    points: S.point ? [S.point] : [],
+  };
+  S.jobBoxReset = true;
+  $("jobBox").style.display = "";
+  $("jobBar").style.width = "0%";
+  $("jobMsg").textContent = "提交任务…";
+  $("jobMeta").textContent = "";
+  S.seen = {};
+  S.curve = [];
+  refreshStages();
+  drawCurve([]);
+  $("btnStart").disabled = true;
+  $("btnCancelJob").disabled = false;
+  try{
+    const r = await api("/api/v1/jobs/track", {method:"POST", body: JSON.stringify(body)});
+    S.jobId = r.job_id;
+    S.job = r.job;
+    $("jobMsg").textContent = "任务已创建：" + r.job_id;
+    poll();
+  }catch(e){
+    $("jobMsg").innerHTML = '<span style="color:#ff6b6b">提交失败：' + esc(e.message) + '</span>';
+    $("btnStart").disabled = false;
+    $("btnCancelJob").disabled = true;
+  }
+}
+
+function poll(){
+  if(S.timer) clearTimeout(S.timer);
+  const tick = async ()=>{
+    if(!S.jobId) return;
+    try{
+      const p = await api("/api/v1/jobs/" + S.jobId + "/progress");
+      S.job = p;
+      if(p.stage) S.seen[p.stage] = true;
+      $("jobBar").style.width = Math.max(2, Math.round((p.progress || 0) * 100)) + "%";
+      $("jobMsg").textContent = (p.message || p.stage || "") + (p.status === "running" ? "（运行中）" : "");
+      refreshStages();
+      if(p.confidence_curve && p.confidence_curve.length){
+        S.curve = p.confidence_curve;
+        drawCurve(S.curve);
+      }
+      $("jobMeta").textContent = "进度 " + Math.round((p.progress || 0) * 100) + "% · 阶段 " + (p.stage || "-");
+      if(p.status === "done"){
+        await finishJob();
+        return;
+      }
+      if(p.status === "failed"){
+        $("jobMsg").innerHTML = '<span style="color:#ff6b6b">任务失败：' + esc(p.error || "未知错误") + '</span>';
+        $("btnStart").disabled = false;
+        $("btnCancelJob").disabled = true;
+        return;
+      }
+      if(p.status === "cancelled"){
+        $("jobMsg").textContent = "任务已取消";
+        $("btnStart").disabled = false;
+        $("btnCancelJob").disabled = true;
+        return;
+      }
+      S.timer = setTimeout(tick, 500);
+    }catch(e){
+      $("jobMsg").innerHTML = '<span style="color:#ff6b6b">进度查询失败：' + esc(e.message) + '</span>';
+      S.timer = setTimeout(tick, 1500);
+    }
+  };
+  tick();
+}
+
+async function finishJob(){
+  $("btnCancelJob").disabled = true;
+  $("btnStart").disabled = false;
+  $("jobBar").style.width = "100%";
+  $("jobMsg").textContent = "已完成，正在加载结果…";
+  try{
+    const r = await api("/api/v1/jobs/" + S.jobId);
+    S.job = r.job;
+    renderResult(r.job);
+    setStep(4);
+  }catch(e){
+    $("jobMsg").innerHTML = '<span style="color:#ff6b6b">结果读取失败：' + esc(e.message) + '</span>';
+  }
+}
+
+async function cancelJob(){
+  if(!S.jobId) return;
+  try{
+    await api("/api/v1/jobs/" + S.jobId + "/cancel", {method:"POST"});
+    $("jobMsg").textContent = "已请求取消…";
+  }catch(e){
+    $("jobMsg").innerHTML = '<span style="color:#ff6b6b">取消失败：' + esc(e.message) + '</span>';
+  }
+}
+
+/* ---------------- Step 4：预览与导出 ---------------- */
+function renderResult(job){
+  const m = job.metrics || {};
+  const inp = m.input || {}, out = m.output || {};
+  const tr = (job.stats && job.stats.tracking) || {};
+  const pl = (job.stats && job.stats.plan) || {};
+  const tp = (job.stats && job.stats.target_path) || {};
+  const shk = m.shake || {};
+  const au = m.audio || {};
+  // 底座渲染返回的输出字典未必带宽高；缺失时不显示 None×None，退化为只报时长/帧数
+  const outRes = (out.width && out.height) ? (out.width + "×" + out.height + " · ") : "";
+  const outUrl = (job.output && job.output.url) || ("/api/v1/jobs/" + job.job_id + "/video");
+  const dlUrl = (job.output && job.output.download_url) || ("/api/v1/jobs/" + job.job_id + "/download");
+
+  const rows = [
+    ["输入视频", (inp.path || "-") + " · " + inp.width + "×" + inp.height + " · " + inp.duration_s + "s · " + inp.frame_count + " 帧"],
+    ["输出视频", outRes + out.duration_s + "s · " + out.frame_count + " 帧 · " + out.size_mb + " MB"],
+    ["音轨", au.audio_muxed == null ? "-" :
+      (au.audio_muxed
+        ? ("已保留 · " + (au.audio_codec || "-") + (au.fallback_transcode ? " · 已重编码" : " · 原轨无损复用"))
+        : ("未保留 · " + (au.reason || "源视频无音轨")))],
+    ["帧数一致性", m.frame_parity ? "一致（未丢帧 / 未补帧）" : "不一致"],
+    ["跟踪覆盖率", (m.coverage == null ? "-" : (m.coverage * 100).toFixed(1) + "%") + "（逐帧有效比例）"],
+    ["平均置信度", m.mean_confidence == null ? "-" : m.mean_confidence.toFixed(4)],
+    ["锚点数量", (tr.queries || "-") + " 个（含辅助点 " + ((job.request && job.request.aux_count) || 0) + "）"],
+    ["跟踪器", (tr.tracker || "aips_region") + " · 代理短边 " + (tr.proxy_short_side || "-") + "p（缩放 " + (tr.proxy_scale || 1) + "×）"],
+    ["重匹配 / 惯性帧", (tr.rematches == null ? "-" : tr.rematches) + " / " + (tr.coasted_frames == null ? "-" : tr.coasted_frames)],
+    ["框尺寸首末", (tr.box_size_first ? tr.box_size_first.map(v=>v.toFixed(1)).join("×") : "-") + " → " +
+      (tr.box_size_last ? tr.box_size_last.map(v=>v.toFixed(1)).join("×") : "-") +
+      (tr.box_scale_change ? "（比例 " + tr.box_scale_change.toFixed(3) + "）" : "")],
+    ["稳定计划", "边缘 " + (pl.border || "-") + " · 放大 " + (pl.zoom == null ? "-" : pl.zoom) + "× · 覆盖率 " +
+      (pl.coverage == null ? "-" : (pl.coverage * 100).toFixed(1) + "%") + (pl.no_op ? " · 无需调整" : "")],
+    ["补偿策略", (function(){
+      const sv = (job.stats && job.stats.solve) || {};
+      const sp = sv.stable_pass || {};
+      const thr = sp.threshold == null ? null : sp.threshold;
+      const sj = sp.source_jitter == null ? null : sp.source_jitter;
+      const sig = sj == null ? "" : " · 源抖 " + sj + "px" + (thr == null ? "" : (sp.enabled ? " ≤ 阈值 " : " > 阈值 ") + thr + "px");
+      if (sp.enabled) return "直通（" + (sp.source || "-") + "）" + (sig || "：" + (sp.reason || "-"));
+      if (sj != null) return "补偿 · 强度 " + (sv.strength == null ? "-" : sv.strength) + sig;
+      return "补偿 · 强度 " + (sv.strength == null ? "-" : sv.strength) + (sp.reason ? "（" + sp.reason + "）" : "");
+    })()],
+    ["目标路径平滑", tp.smoothing_s == null ? "-" :
+      (tp.enabled
+        ? (tp.smoothing_s + "s · " + (tp.source || "-") + " · 路径位移上限 " + (tp.max_shift_px == null ? "-" : tp.max_shift_px) + "px")
+        : ("未启用（" + (tp.reason || tp.source || "-") + "）"))],
+    ["抖动量化", shk.improvement
+      ? ("综合 " + shk.improvement.combined_pct + "% · 稳定分 " +
+          ((shk.stability_score || {}).source == null ? "-" : shk.stability_score.source) + " → " +
+          ((shk.stability_score || {}).output == null ? "-" : shk.stability_score.output) + " · 跳变 " +
+          (shk.jump_count == null ? "-" : shk.jump_count) + " 处")
+      : "-"],
+    ["耗时", "总计 " + ((job.elapsed && job.elapsed.total) || "-") + "s（跟踪 " + ((job.elapsed && job.elapsed.track) || "-") +
+      "s / 渲染 " + ((job.elapsed && job.elapsed.render) || "-") + "s）"],
+  ];
+
+  let html = '<div class="okbox"><b>稳定化完成</b> · 任务 ' + esc(job.job_id) + ' · 档位 ' +
+    esc((job.request && job.request.profile_label) || job.request.profile || "-") + '</div>';
+
+  html += '<div class="row" style="margin-top:14px"><video id="resultVideo" controls playsinline preload="metadata" src="' +
+    esc(outUrl) + '"></video></div>';
+  html += '<div class="row" style="margin-top:10px">' +
+    '<a href="' + esc(dlUrl) + '"><button class="primary">下载稳定化 mp4</button></a>' +
+    '<button class="ghost" id="btnReplay">重新播放</button>' +
+    '<span class="note">' + esc(out.path || "") + '</span></div>';
+
+  html += '<table style="margin-top:16px"><tr><th style="width:150px">项目</th><th>结果</th></tr>' +
+    rows.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td><b>'+esc(v)+'</b></td></tr>').join("") + '</table>';
+
+  if(job.previews && job.previews.length){
+    html += '<div class="note" style="margin-top:16px">逐帧取值预览（来自导出结果）</div><div class="thumbs">';
+    job.previews.forEach(item=>{
+      const name = item.name || item;
+      const frame = item.frame == null ? "" : ("第 " + item.frame + " 帧");
+      html += '<figure><img src="/api/v1/jobs/' + esc(job.job_id) + '/preview/' + esc(name) + '" alt="' + esc(name) + '">' +
+        '<figcaption>' + esc(frame) + '</figcaption></figure>';
+    });
+    html += '</div>';
+  }
+
+  if(job.confidence_curve && job.confidence_curve.length){
+    html += '<div class="note" style="margin-top:16px">本次任务的逐帧置信度曲线</div>' +
+      '<canvas id="curve2" width="900" height="110" style="width:100%;height:110px;background:#0a121b;border:1px solid #22303f;border-radius:10px;display:block"></canvas>';
+  }
+
+  html += '<details style="margin-top:14px"><summary class="note" style="cursor:pointer">查看完整任务 JSON</summary><pre>' +
+    esc(JSON.stringify(job, null, 2)) + '</pre></details>';
+
+  $("resultArea").innerHTML = html;
+  const rp = $("btnReplay");
+  if(rp) rp.addEventListener("click", ()=>{ const v = $("resultVideo"); if(v){ v.currentTime = 0; v.play(); } });
+  drawCurve2(job.confidence_curve || []);
+  renderQC(job);
+}
+
+function drawCurve2(curve){
+  curve = normCurve(curve);
+  const cv = $("curve2");
+  if(!cv || !curve.length) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || 900, h = cv.clientHeight || 110;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const maxF = Math.max(1, curve[curve.length - 1].f);
+  ctx.beginPath();
+  curve.forEach((pt, i)=>{
+    const x = (pt.f / maxF) * (w - 8) + 4;
+    const y = h - Math.max(0, Math.min(1, pt.c)) * (h - 10) - 5;
+    if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = "#3aa0ff"; ctx.lineWidth = 1.6; ctx.stroke();
+}
+
+/* ================= 跟踪质量可视化（quality_control） ================= */
+const QC_LEVELS = [
+  {key:"continue",   label:"正常继续",     color:"#2fd4b2", hint:"置信度稳定，直接沿用跟踪结果"},
+  {key:"subpixel",   label:"亚像素校正",   color:"#3aa0ff", hint:"轻微漂移，亚像素级局部修正"},
+  {key:"keyframe",   label:"重配关键帧",   color:"#b48cff", hint:"明显漂移，重设参考关键帧"},
+  {key:"occluded",   label:"短暂遮挡",     color:"#ffb648", hint:"记录不可见并有限预测，双向恢复"},
+  {key:"relocalize", label:"重定位",       color:"#6ee7ff", hint:"目标重出画面，特征重匹配重新定位"},
+  {key:"switch",     label:"切备用跟踪器", color:"#ff9de2", hint:"主跟踪失效，改由备用跟踪器重算"},
+  {key:"failed",     label:"标记失败",     color:"#ff6b6b", hint:"无法恢复，需手动修正该片段"}
+];
+const QC_COLOR = {};
+QC_LEVELS.forEach(function(l){ QC_COLOR[l.key] = l.color; });
+
+function qcLevelLabel(k){
+  for(let i=0;i<QC_LEVELS.length;i++){ if(QC_LEVELS[i].key === k) return QC_LEVELS[i].label; }
+  return k || "-";
+}
+
+/* 置信度曲线兼容两种格式：后端 summary 为 [c,c,...]，旧格式为 [{f,c},...] */
+function normCurve(curve){
+  if(!curve || !curve.length) return [];
+  if(typeof curve[0] === "number"){
+    return curve.map(function(c, i){ return {f:i, c:(c == null || isNaN(c)) ? NaN : Number(c)}; });
+  }
+  return curve.map(function(pt, i){
+    const c = (pt.c != null) ? pt.c : pt.confidence;
+    return {f:(pt.f == null ? i : Number(pt.f)), c:(c == null || isNaN(c)) ? NaN : Number(c)};
+  });
+}
+
+function qcOf(job){
+  const s = job && job.stats && job.stats.quality_control;
+  if(s && ((s.level_curve && s.level_curve.length) || (s.confidence_curve && s.confidence_curve.length))) return s;
+  const m = job && job.metrics && job.metrics.quality_control;
+  if(m && ((m.level_curve && m.level_curve.length) || (m.confidence_curve && m.confidence_curve.length))) return m;
+  return null;
+}
+
+function fmtNum(v, d){
+  if(v == null || (typeof v === "number" && isNaN(v))) return "-";
+  return Number(v).toFixed(d == null ? 3 : d);
+}
+
+/* 极简英文 JSON 兜底：避免字段缺失导致整块不渲染 */
+function renderQC(job){
+  const body = $("qcBody"), empty = $("qcEmpty"), note = $("qcNote");
+  if(!body || !empty) return;
+  const qc = qcOf(job);
+  if(!qc){
+    empty.style.display = "";
+    empty.textContent = "本次任务没有质量报告数据（任务未完成或报告未落盘）";
+    body.style.display = "none";
+    return;
+  }
+  empty.style.display = "none";
+  body.style.display = "";
+  S.qc = qc;
+  S.qcJob = job;
+  S.qcLevels = qc.level_curve || [];
+  S.qcConf = normCurve(qc.confidence_curve);
+  S.qcCursor = -1;
+  S.qcFps = (((job.metrics || {}).input || {}).fps) || (((job.request || {}).video || {}).fps) || 30;
+  S.qcMetrics = {};
+  (qc.metrics_sample || []).forEach(function(s){ if(s && s.frame != null) S.qcMetrics[s.frame] = s; });
+
+  const st = qc.stats || {};
+  const th = st.thresholds || {};
+  const lv = qc.levels || {};
+  const countOf = function(k){
+    if(lv[k] && lv[k].count != null) return Number(lv[k].count);
+    return 0;
+  };
+  const thrTxt = "阈值 继续≥" + fmtNum(th.continue, 2) + " / 校正≥" + fmtNum(th.subpixel, 2) + " / 重匹配≥" + fmtNum(th.rematch, 2);
+
+  const warns = qc.warnings || [];
+  let noteHtml = "";
+  if(st.profile_label){
+    noteHtml += '<div class="note">档位 <b>' + esc(st.profile_label) + '</b> · 帧区间 [' +
+      (qc.frame_range || []).join("–") + ") · " + esc(thrTxt) + '</div>';
+  }
+  if(warns.length){
+    noteHtml += '<div class="warnbox" style="margin-top:8px">' +
+      warns.map(function(w){ return "· " + esc(w); }).join("<br>") + '</div>';
+  }
+  note.innerHTML = noteHtml;
+
+  const refiner = qc.refiner || {};
+  const recover = qc.recover || {};
+  const failIv = qc.failure_intervals || [];
+  const occIv = qc.occlusion_intervals || [];
+  let failFrames = 0;
+  failIv.forEach(function(v){ failFrames += Math.max(0, (v.end || 0) - (v.start || 0)); });
+  const totalFrames = (st.frames != null) ? st.frames : S.qcLevels.length;
+
+  const summary = [
+    ["平均置信度", fmtNum(st.mean_confidence, 4)],
+    ["最低 / P05 置信度", fmtNum(st.min_confidence, 3) + " / " + fmtNum(st.p05_confidence, 3)],
+    ["低可信帧占比", st.low_ratio == null ? "-" : (Number(st.low_ratio) * 100).toFixed(1) + "%"],
+    ["覆盖帧数", totalFrames + " 帧"],
+    ["关键帧次数", String(st.keyframe_count == null ? (qc.keyframes || []).length : st.keyframe_count)],
+    ["重定位次数", String(st.relocalization_count == null ? (qc.relocalizations || []).length : st.relocalization_count)],
+    ["切备用跟踪器次数", String(st.switch_count == null ? (qc.switch_events || []).length : st.switch_count)],
+    ["精校调用 / 成功", (refiner.calls == null ? "-" : refiner.calls) + " / " + (refiner.successes == null ? "-" : refiner.successes)],
+    ["精校位移均值", fmtNum(refiner.mean_shift_px, 3) + " px（最大 " + fmtNum(refiner.max_shift_px, 3) + " px）"],
+    ["重定位引擎 调用 / 成功", (recover.calls == null ? "-" : recover.calls) + " / " + (recover.successes == null ? "-" : recover.successes)],
+    ["失败区间", failIv.length + " 段 · 共 " + failFrames + " 帧"],
+    ["遮挡区间", occIv.length + " 段"]
+  ];
+  $("qcSummary").innerHTML = summary.map(function(item){
+    return '<div style="background:#0a121b;border:1px solid var(--line);border-radius:10px;padding:9px 11px">' +
+      '<div class="note" style="font-size:11.5px">' + esc(item[0]) + '</div>' +
+      '<div style="font-size:15px;font-weight:600;margin-top:3px">' + esc(item[1]) + '</div></div>';
+  }).join("");
+  $("qcSummaryMeta").textContent = "任务 " + ((job && job.job_id) || "-");
+
+  $("qcLevels").innerHTML = QC_LEVELS.map(function(l){
+    const c = countOf(l.key);
+    return '<div style="display:flex;align-items:center;gap:9px;background:#0a121b;border:1px solid var(--line);' +
+      'border-radius:10px;padding:8px 11px;' + (c ? "" : "opacity:.45") + '" title="' + esc(l.hint) + '">' +
+      '<span style="width:11px;height:11px;border-radius:3px;flex:0 0 auto;background:' + l.color + '"></span>' +
+      '<span style="font-size:12.5px">' + esc(l.label) + '</span>' +
+      '<span style="margin-left:auto;font-weight:600;font-size:13px">' + c + '</span></div>';
+  }).join("");
+  const hits = QC_LEVELS.filter(function(l){ return countOf(l.key) > 0; });
+  $("qcLevelsMeta").textContent = "命中 " + hits.length + "/7 级" +
+    (hits.length < 7 ? "（灰色级别本次场景无需触发）" : "");
+
+  $("qcCurveMeta2").textContent = "采样 " + S.qcConf.length + " 帧";
+  $("qcStripMeta").textContent = "共 " + S.qcLevels.length + " 帧 · 点击定位";
+  $("qcTlMeta").textContent = "遮挡 " + occIv.length + " 段 · 失败 " + failIv.length + " 段 · 点击定位";
+  $("qcFrameInfo").innerHTML = "点击上面任意一条轨道，可定位到对应帧，并把上方结果视频跳转到该帧。";
+
+  qcBindAll();
+  drawQcAll();
+}
+
+/* ---------- 画布工具 ---------- */
+function qcSetup(id, fixedH){
+  const cv = $(id);
+  if(!cv) return null;
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || 880;
+  const h = fixedH || cv.clientHeight || 60;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return {cv:cv, ctx:ctx, w:w, h:h};
+}
+
+function qcFrameCount(){
+  const a = (S.qcLevels || []).length;
+  const b = (S.qcConf || []).length;
+  return Math.max(a, b, 1);
+}
+
+function qcX(i, w){
+  const n = qcFrameCount();
+  if(n <= 1) return 1;
+  return 1 + (i / (n - 1)) * (w - 2);
+}
+
+function qcFrameAtX(clientX, rect){
+  const n = qcFrameCount();
+  const rel = (clientX - rect.left) / Math.max(1, rect.width);
+  return Math.max(0, Math.min(n - 1, Math.round(rel * (n - 1))));
+}
+
+/* ---------- ① 逐帧可信度曲线（含三档阈值线） ---------- */
+function drawQcCurve(){
+  const box = qcSetup("qcCurve", 176);
+  if(!box) return;
+  const ctx = box.ctx, w = box.w, h = box.h;
+  const conf = S.qcConf || [];
+  const th = ((S.qc || {}).stats || {}).thresholds || {};
+  const yOf = function(c){ return 6 + (1 - Math.max(0, Math.min(1, c))) * (h - 12); };
+
+  ctx.strokeStyle = "#16232f"; ctx.lineWidth = 1;
+  [0, 0.25, 0.5, 0.75, 1].forEach(function(r){
+    ctx.beginPath(); ctx.moveTo(1, yOf(r)); ctx.lineTo(w - 1, yOf(r)); ctx.stroke();
+  });
+
+  const thrLines = [
+    [th.continue, "#2fd4b2", "继续 " + fmtNum(th.continue, 2)],
+    [th.subpixel, "#3aa0ff", "校正 " + fmtNum(th.subpixel, 2)],
+    [th.rematch, "#ffb648", "重匹配 " + fmtNum(th.rematch, 2)]
+  ];
+  ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.font = "10.5px 'Microsoft YaHei UI',sans-serif";
+  thrLines.forEach(function(t){
+    if(t[0] == null) return;
+    ctx.strokeStyle = t[1];
+    ctx.beginPath(); ctx.moveTo(1, yOf(t[0])); ctx.lineTo(w - 1, yOf(t[0])); ctx.stroke();
+    ctx.fillStyle = t[1];
+    ctx.fillText(t[2], 6, yOf(t[0]) - 3);
+  });
+  ctx.setLineDash([]);
+
+  if(!conf.length){
+    ctx.fillStyle = "#8fa3b8"; ctx.font = "12px 'Microsoft YaHei UI',sans-serif";
+    ctx.fillText("本次任务没有逐帧置信度数据", 12, h / 2);
+    return;
+  }
+
+  let started = false;
+  ctx.beginPath();
+  conf.forEach(function(pt, i){
+    if(isNaN(pt.c)){ started = false; return; }
+    const x = qcX(i, w), y = yOf(pt.c);
+    if(!started){ ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+  });
+  ctx.strokeStyle = "#3aa0ff"; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.lineTo(qcX(conf.length - 1, w), h); ctx.lineTo(qcX(0, w), h); ctx.closePath();
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "rgba(58,160,255,.22)");
+  grad.addColorStop(1, "rgba(58,160,255,0)");
+  ctx.fillStyle = grad; ctx.fill();
+
+  if(S.qcCursor != null && S.qcCursor >= 0){
+    const x = qcX(S.qcCursor, w);
+    ctx.strokeStyle = "rgba(255,255,255,.62)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, 2); ctx.lineTo(x, h - 2); ctx.stroke();
+    const pt = conf[S.qcCursor];
+    if(pt && !isNaN(pt.c)){
+      ctx.beginPath(); ctx.arc(x, yOf(pt.c), 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff"; ctx.fill();
+    }
+  }
+}
+
+/* ---------- ② 七级策略逐帧状态条 ---------- */
+function drawQcStrip(){
+  const box = qcSetup("qcStrip", 32);
+  if(!box) return;
+  const ctx = box.ctx, w = box.w, h = box.h;
+  const levels = S.qcLevels || [];
+  if(!levels.length){
+    ctx.fillStyle = "#8fa3b8"; ctx.font = "12px 'Microsoft YaHei UI',sans-serif";
+    ctx.fillText("本次任务没有逐帧策略数据", 12, h / 2);
+    return;
+  }
+  const n = levels.length;
+  for(let i = 0; i < n; i++){
+    const x0 = qcX(i, w);
+    const x1 = (i + 1 >= n) ? (w - 1) : qcX(i + 1, w);
+    ctx.fillStyle = QC_COLOR[levels[i]] || "#33475b";
+    ctx.fillRect(x0, 0, Math.max(1, x1 - x0 + 0.6), h);
+  }
+  if(S.qcCursor != null && S.qcCursor >= 0){
+    const x = qcX(S.qcCursor, w);
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+}
+
+/* ---------- ③ 失败区间 / 遮挡区间 / 低可信帧 ---------- */
+function drawQcTimeline(){
+  const box = qcSetup("qcTimeline", 80);
+  if(!box) return;
+  const ctx = box.ctx, w = box.w, h = box.h;
+  const n = qcFrameCount();
+  const qc = S.qc || {};
+  const occ = qc.occlusion_intervals || [];
+  const fail = qc.failure_intervals || [];
+  const lowThr = ((qc.stats || {}).thresholds || {}).rematch;
+  const conf = S.qcConf || [];
+
+  ctx.fillStyle = "#0a121b"; ctx.fillRect(0, 0, w, h);
+
+  const rows = [
+    {y:6,  hh:20, label:"遮挡", color:"rgba(255,182,72,.75)", items:occ},
+    {y:30, hh:20, label:"失败", color:"rgba(255,107,107,.85)", items:fail}
+  ];
+
+  ctx.font = "10.5px 'Microsoft YaHei UI',sans-serif";
+  rows.forEach(function(row){
+    ctx.fillStyle = "#22303f";
+    ctx.fillRect(34, row.y, w - 40, row.hh);
+    ctx.fillStyle = "#8fa3b8";
+    ctx.fillText(row.label, 4, row.y + row.hh - 5);
+    row.items.forEach(function(iv){
+      const s = Math.max(0, iv.start || 0), e = Math.min(n - 1, iv.end || 0);
+      const x0 = qcX(s, w), x1 = qcX(e, w);
+      ctx.fillStyle = row.color;
+      ctx.fillRect(x0, row.y, Math.max(2, x1 - x0), row.hh);
+    });
+  });
+
+  if(lowThr != null && conf.length){
+    const y = 62, hh = 12;
+    ctx.fillStyle = "#22303f"; ctx.fillRect(34, y, w - 40, hh);
+    ctx.fillStyle = "#8fa3b8"; ctx.fillText("低可信", 4, y + hh - 3);
+    ctx.fillStyle = "rgba(255,182,72,.9)";
+    conf.forEach(function(pt, i){
+      if(isNaN(pt.c) || pt.c >= lowThr) return;
+      const x = qcX(i, w);
+      ctx.fillRect(x, y, Math.max(1, (w - 40) / Math.max(1, n)), hh);
+    });
+  }
+
+  if(S.qcCursor != null && S.qcCursor >= 0){
+    const x = qcX(S.qcCursor, w);
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x, 2); ctx.lineTo(x, h - 2); ctx.stroke();
+  }
+}
+
+function drawQcAll(){
+  drawQcCurve();
+  drawQcStrip();
+  drawQcTimeline();
+}
+
+/* ---------- 交互：点击定位到帧 ---------- */
+function qcIntervalAt(f){
+  const qc = S.qc || {};
+  const fail = qc.failure_intervals || [];
+  for(let i = 0; i < fail.length; i++){
+    if(f >= fail[i].start && f <= fail[i].end) return "位于失败区间 [" + fail[i].start + "-" + fail[i].end + "]：" + (fail[i].reason || "");
+  }
+  const occ = qc.occlusion_intervals || [];
+  for(let i = 0; i < occ.length; i++){
+    if(f >= occ[i].start && f <= occ[i].end) return "位于遮挡区间 [" + occ[i].start + "-" + occ[i].end + "]：" + (occ[i].affected || "");
+  }
+  return "";
+}
+
+function qcEventAt(f, key){
+  const list = (S.qc || {})[key] || [];
+  for(let i = 0; i < list.length; i++){
+    if(list[i].frame === f) return list[i];
+  }
+  return null;
+}
+
+function qcSeek(f){
+  if(f == null || f < 0) return;
+  S.qcCursor = f;
+  const lv = (S.qcLevels || [])[f];
+  const pt = (S.qcConf || [])[f];
+  const m = (S.qcMetrics || {})[f];
+  let html = '<b>第 ' + f + ' 帧</b> · 策略 <span style="color:' + (QC_COLOR[lv] || "#8fa3b8") +
+    '">' + esc(qcLevelLabel(lv)) + '</span> · 置信度 <b>' + fmtNum(pt ? pt.c : null, 4) + '</b>';
+  if(m){
+    html += ' · 可见性 ' + fmtNum(m.visibility, 3) +
+      ' · NCC ' + fmtNum(m.ncc, 3) +
+      ' · 特征点 ' + (m.feature_count == null ? "-" : m.feature_count) +
+      ' · 内点率 ' + fmtNum(m.inlier_ratio, 3);
+  }
+  const rl = qcEventAt(f, "relocalizations");
+  if(rl) html += ' · <span style="color:#6ee7ff">重定位成功（' + esc(rl.reason || rl.method || "特征重匹配") + '）</span>';
+  const sw = qcEventAt(f, "switch_events");
+  if(sw) html += ' · <span style="color:#ff9de2">切换跟踪器：' + esc(sw.from || "主") + ' → ' + esc(sw.to || sw.tracker || "备用") + '</span>';
+  const kf = qcEventAt(f, "keyframes");
+  if(kf) html += ' · <span style="color:#b48cff">关键帧（' + esc(kf.reason || "重配参考帧") + '）</span>';
+  const iv = qcIntervalAt(f);
+  if(iv) html += ' · <span style="color:#ffb648">' + esc(iv) + '</span>';
+  const t = f / (S.qcFps || 30);
+  html += ' · 时间 ' + t.toFixed(3) + 's';
+  $("qcFrameInfo").innerHTML = html;
+
+  const v = $("resultVideo");
+  if(v){
+    try{ v.currentTime = t; }catch(e){}
+  }
+  drawQcAll();
+}
+
+function qcBindAll(){
+  ["qcCurve", "qcStrip", "qcTimeline"].forEach(function(id){
+    const cv = $(id);
+    if(!cv) return;
+    cv.onclick = function(ev){
+      const rect = cv.getBoundingClientRect();
+      qcSeek(qcFrameAtX(ev.clientX, rect));
+    };
+  });
+}
+
+window.addEventListener("resize", function(){
+  if(S.qc) drawQcAll();
+});
+
+/* ---------------- 设置面板 ---------------- */
+function fillKinds(cat){
+  $("localKind").innerHTML = cat.local_kinds.map(k=>'<option value="'+k+'">'+k+'</option>').join("");
+  $("cloudKind").innerHTML = cat.cloud_kinds.map(k=>'<option value="'+k+'">'+k+'</option>').join("");
+}
+
+async function loadSettings(){
+  const d = await api("/api/v1/settings");
+  S.settings = d.settings;
+  const st = d.settings;
+  S.profile = st.quality_profile;
+  S.serviceMode = st.service_mode;
+  $("modeSel").value = st.service_mode;
+  $("localEnabled").checked = !!st.local_vlm.enabled;
+  $("localKind").value = st.local_vlm.kind;
+  $("localUrl").value = st.local_vlm.base_url || "";
+  $("localModel").value = st.local_vlm.model || "";
+  $("cloudEnabled").checked = !!st.cloud_vlm.enabled;
+  $("cloudKind").value = st.cloud_vlm.kind;
+  $("cloudUrl").value = st.cloud_vlm.base_url || "";
+  $("cloudModel").value = st.cloud_vlm.model || "";
+  $("cloudAllowFrame").checked = !!st.cloud_vlm.allow_frame_upload;
+  $("cloudKey").value = "";
+  $("cloudKey").placeholder = st.cloud_vlm.has_api_key
+    ? "已配置（尾号 " + st.cloud_vlm.api_key_tail + "），留空=保留" : "API Key";
+  updateModeTip();
+}
+
+function updateModeTip(){
+  const m = $("modeSel").value;
+  S.serviceMode = m;
+  const tips = {
+    LOCAL_ONLY: "纯本地模式：不联网、不上传，稳定功能完整可用。",
+    LOCAL_VLM: "本地视觉模型：仅访问本机回环地址，画面不出机器；需先启动 Ollama / LM Studio。",
+    CLOUD_VLM: "云端视觉模型：默认禁止上传画面，离线模式下会被硬阻断并自动回落纯本地。",
+  };
+  $("modeTip").textContent = tips[m] || "";
+  refreshGuardDetail();
+}
+
+function testOutbox(el, r){
+  let html = '<div class="' + (r.ok ? "okbox" : "warnbox") + '"><b>' + (r.ok ? "连接成功" : "连接失败") +
+    '</b> · ' + esc(r.message || "");
+  if(r.latency_ms != null) html += '<div class="note" style="margin-top:6px">延迟 ' + r.latency_ms + ' ms' +
+    (r.model_count ? " · 可用模型 " + r.model_count + " 个" : "") + '</div>';
+  if(r.detail && r.detail.hint) html += '<div class="note" style="margin-top:6px">' + esc(r.detail.hint) + '</div>';
+  if(r.models && r.models.length) html += '<div class="note" style="margin-top:6px">' + esc(r.models.slice(0, 8).join(" · ")) + '</div>';
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+async function testProvider(role, outEl){
+  outEl.innerHTML = '<div class="note">测试中…</div>';
+  const cfg = role === "local" ? {
+    enabled: true, kind: $("localKind").value, base_url: $("localUrl").value.trim(), model: $("localModel").value.trim()
+  } : {
+    enabled: true, kind: $("cloudKind").value, base_url: $("cloudUrl").value.trim(),
+    model: $("cloudModel").value.trim(), api_key: $("cloudKey").value.trim(),
+    allow_frame_upload: $("cloudAllowFrame").checked
+  };
+  try{
+    const r = await api("/api/v1/providers/test", {method:"POST", body: JSON.stringify({role, config: cfg})});
+    testOutbox(outEl, r);
+  }catch(e){
+    outEl.innerHTML = '<div class="errbox">测试失败：' + esc(e.message) + '</div>';
+  }
+}
+
+async function saveSettings(){
+  const patch = {
+    service_mode: $("modeSel").value,
+    quality_profile: S.profile,
+    local_vlm: {
+      enabled: $("localEnabled").checked, kind: $("localKind").value,
+      base_url: $("localUrl").value.trim(), model: $("localModel").value.trim()
+    },
+    cloud_vlm: {
+      enabled: $("cloudEnabled").checked, kind: $("cloudKind").value,
+      base_url: $("cloudUrl").value.trim(), model: $("cloudModel").value.trim(),
+      api_key: $("cloudKey").value.trim(),
+      allow_frame_upload: $("cloudAllowFrame").checked
+    }
+  };
+  try{
+    const r = await api("/api/v1/settings", {method:"PUT", body: JSON.stringify(patch)});
+    $("saveOut").innerHTML = '<div class="okbox">已保存到本地配置文件' +
+      (r.restart_required ? "（端口/绑定地址变更需重启服务生效）" : "") + '</div>';
+    $("cloudKey").value = "";
+    await loadSettings();
+    await refreshGuard();
+    await refreshGuardDetail();
+  }catch(e){
+    $("saveOut").innerHTML = '<div class="errbox">保存失败：' + esc(e.message) + '</div>';
+  }
+}
+
+/* ---------------- 初始化 ---------------- */
+async function boot(){
+  document.querySelectorAll(".step").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const k = Number(el.dataset.step);
+      if(k >= 3 && !S.video){ alert("请先导入视频"); return; }
+      setStep(k);
+    });
+  });
+
+  $("toolSeg").querySelectorAll("button").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      S.tool = btn.dataset.tool;
+      $("toolSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on", b === btn));
+      updatePickInfo();
+      if(S.restoreOverlay) S.restoreOverlay();
+    });
+  });
+
+  $("btnProbe").addEventListener("click", probeVideo);
+  $("videoPath").addEventListener("keydown", e=>{ if(e.key === "Enter") probeVideo(); });
+  $("btnFrame").addEventListener("click", refreshFrame);
+  $("atSec").addEventListener("change", updatePickInfo);
+  $("btnClearPick").addEventListener("click", ()=>{
+    S.rect = null; S.point = null;
+    if(S.restoreOverlay) S.restoreOverlay();
+    updatePickInfo();
+    updateStartState();
+  });
+  $("btnStart").addEventListener("click", startJob);
+  $("btnCancelJob").addEventListener("click", cancelJob);
+  $("modeSel").addEventListener("change", updateModeTip);
+  $("btnTestLocal").addEventListener("click", ()=> testProvider("local", $("localTestOut")));
+  $("btnTestCloud").addEventListener("click", ()=> testProvider("cloud", $("cloudTestOut")));
+  $("btnSaveSettings").addEventListener("click", saveSettings);
+  $("btnRecheck").addEventListener("click", ()=>{ refreshGuardDetail(); refreshGuard(); });
+  window.addEventListener("resize", ()=>{ drawCurve(S.curve); });
+
+  updateStartState();
+  refreshStages();
+  drawCurve([]);
+
+  await refreshGuard();
+  try{ fillKinds(await api("/api/v1/providers/catalog")); }catch(e){}
+  try{ renderProfiles(await api("/api/v1/quality/profiles")); }catch(e){}
+  try{ await loadSettings(); }catch(e){}
+  await refreshGuardDetail();
+  setStep(1);
+}
+boot();
+</script>
+</body>
+</html>

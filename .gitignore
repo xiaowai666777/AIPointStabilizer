@@ -1,0 +1,55 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---------- 虚拟环境 ----------
+.venv/
+.venv311/
+venv/
+env/
+
+# ---------- 运行时产物（体积大，不入库）----------
+work/
+temp/
+cache/
+exports/
+data/
+models/
+*.log
+*.out
+*.err
+
+# ---------- 本地媒体/样本 ----------
+*.mp4
+*.mov
+*.avi
+*.mkv
+!docs/**/*.mp4
+
+# ---------- 编辑器 / 系统 ----------
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ---------- 备份 ----------
+*_backup_*/
+
+# ---------- 开发过程残留 ----------
+*.badutf8
+*.recovered
+aips/quality/controller.fixed.py
+tests/*_2026*.py
+scripts/*_2026*.py

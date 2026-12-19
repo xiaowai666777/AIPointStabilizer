@@ -1,0 +1,38 @@
+{
+  "host": "127.0.0.1",
+  "port": 7860,
+  "port_auto_switch": true,
+  "allow_lan": false,
+  "service_mode": "LOCAL_ONLY",
+  "quality_profile": "balanced",
+  "local_vlm": {
+    "enabled": false,
+    "kind": "ollama",
+    "base_url": "http://127.0.0.1:11434",
+    "model": "qwen2.5vl:3b",
+    "api_key": "",
+    "timeout_s": 6.0,
+    "max_tokens": 512,
+    "temperature": 0.0,
+    "allow_frame_upload": false
+  },
+  "cloud_vlm": {
+    "enabled": false,
+    "kind": "openai_compatible",
+    "base_url": "",
+    "model": "",
+    "api_key": "",
+    "timeout_s": 10.0,
+    "max_tokens": 512,
+    "temperature": 0.0,
+    "allow_frame_upload": false
+  },
+  "guard": {
+    "offline_mode": true,
+    "min_free_vram_mb": 1600,
+    "require_api_key": true,
+    "net_probe_timeout_s": 2.5,
+    "net_probe_ttl_s": 20.0,
+    "probe_vram": true
+  }
+}
